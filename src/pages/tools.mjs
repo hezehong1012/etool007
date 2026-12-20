@@ -785,6 +785,7 @@ const duty = {
         <li><b>One revision snapshot.</b> This is ${htsMeta ? esc(htsMeta.release) : "the 2026 schedule"}, retrieved ${esc(htsMeta ? htsMeta.built_at : last)}. USITC publishes revisions through the year, and each one can move rates, codes and footnotes.</li>
         <li><b>Footnotes are shown, not applied.</b> Where a line carries an endnote — “See 9903.90.08” for instance — the detail panel prints it, but the referenced provision is a separate line elsewhere in the schedule.</li>
         <li><b>No quota state.</b> The export carries a quota field that is empty for every record, so quota fill status, which changes daily, is not represented here at all.</li>
+        <li><b>Four chapters do not render inline on GitHub.</b> The repository viewer stops rendering files above roughly half a megabyte, which hits chapters 29, 62, 84 and 99. Their “open at that line” link still resolves, but for those four use “download the file” and jump to the line in any editor; the SHA-256 above proves you are holding the same bytes.</li>
       </ul>
     </div>
     ${prov(manifest, "hts/chapter-*.json")}
