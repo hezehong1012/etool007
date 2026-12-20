@@ -145,7 +145,7 @@ const about = {
       <p>Data is rebuilt monthly. The footer date and the SHA-256 list on the <a href="/sources">sources page</a> change only when a file actually changes, so the date is evidence rather than decoration. Current build: ${esc(last)}, ${n(totalRows)} rows from ${manifest.length} files.</p>
 
       <h2>Reporting a wrong value</h2>
-      <p>If a row contradicts the source file, that is a defect and it will be fixed. Send the page URL, the code you looked up, and the source line number shown in the detail panel to <a href="mailto:hello@etool007.com">hello@etool007.com</a>. Corrections that trace to a named source are applied in the next build; corrections from personal experience without a source are recorded but not silently applied.</p>
+      <p>If a row contradicts the source file, that is a defect and it will be fixed. Open an issue at <a href="https://github.com/hezehong1012/etool007/issues" rel="nofollow noopener">github.com/hezehong1012/etool007/issues</a> with the page URL, the code you looked up, and the source line number shown in the detail panel. Corrections that trace to a named source are applied in the next build; corrections from personal experience without a source are recorded but not silently applied.</p>
       <p>If the upstream dataset is wrong, say so as well — the fix belongs there, and this site will pick it up on the next rebuild.</p>
 
       <h2>Why there are so few pages</h2>
