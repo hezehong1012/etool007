@@ -22,6 +22,15 @@ const totalRows = manifest.reduce((a, m) => a + (m.rows || 0), 0);
 
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/* 资源指纹：CSS/JS 内容一变，?v= 就变，避免 1 小时缓存把旧脚本留给用户 */
+import { createHash } from "node:crypto";
+const assetFiles = [join(SRC, "style.css"), join(SRC, "app.js")];
+for (const f of readdirSync(join(SRC, "tools"))) assetFiles.push(join(SRC, "tools", f));
+const ASSETV = createHash("sha1")
+  .update(assetFiles.map((f) => readFileSync(f)).join(""))
+  .digest("hex")
+  .slice(0, 8);
+
 const NAV = [
   { href: "/", label: "Tools" },
   { href: "/sources", label: "Sources" },
@@ -38,7 +47,7 @@ function layout(p) {
   const jsonld = p.jsonld
     ? `<script type="application/ld+json">${JSON.stringify(p.jsonld).replace(/</g, "\\u003c")}</script>`
     : "";
-  const scripts = (p.scripts || []).map((s) => `<script src="/js/${s}" defer></script>`).join("\n");
+  const scripts = (p.scripts || []).map((s) => `<script src="/js/${s}?v=${ASSETV}" defer></script>`).join("\n");
   const rep = (s, token, value) => s.split(token).join(value);
   let out = tpl;
   out = rep(out, "{{TITLE}}", esc(p.title));
@@ -50,6 +59,7 @@ function layout(p) {
   out = rep(out, "{{JSONLD}}", jsonld);
   out = rep(out, "{{SCRIPTS}}", scripts);
   out = rep(out, "{{LAST}}", LAST);
+  out = rep(out, "{{ASSETV}}", ASSETV);
   return out;
 }
 

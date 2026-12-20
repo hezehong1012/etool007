@@ -127,6 +127,16 @@ def build_countries(manifest):
 
 def build_tlds(manifest):
     src = os.path.join(RAW, "tlds-alpha-by-domain.txt")
+    # cc TLD -> country name, taken from the country table so a search for
+    # "japan" finds .jp without a second dataset on the client
+    cc_name = {}
+    cpath = os.path.join(OUT, "countries.json")
+    if os.path.exists(cpath):
+        with open(cpath, encoding="utf-8") as f:
+            for c in json.load(f):
+                tld = str(c.get("tld") or "").lstrip(".").lower()
+                if tld and tld not in cc_name:
+                    cc_name[tld] = c.get("name") or ""
     rows = []
     with open(src, encoding="utf-8") as f:
         for idx, line in enumerate(f, start=1):
@@ -140,7 +150,10 @@ def build_tlds(manifest):
                 kind = "cc"
             else:
                 kind = "g"
-            rows.append({"t": tld, "k": kind, "l": idx})
+            rec = {"t": tld, "k": kind, "l": idx}
+            if kind == "cc" and cc_name.get(tld):
+                rec["c"] = cc_name[tld]
+            rows.append(rec)
     rows.sort(key=lambda x: (x["k"] != "cc", x["t"]))
     size = write_json("tlds.json", rows)
     manifest.append(entry("tlds-alpha-by-domain.txt", len(rows), {"json_bytes": size, "used_rows": len(rows)}))

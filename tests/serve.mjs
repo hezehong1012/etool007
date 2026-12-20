@@ -1,5 +1,6 @@
 /* 本地预览：node tests/serve.mjs [port]
-   - 目录索引按 /path/ 处理，模拟 Cloudflare 的 auto-trailing-slash
+   - 与生产一致（wrangler html_handling = drop-trailing-slash）：
+     /foo 读 dist/foo/index.html；/foo/ 207 跳到 /foo，不产出两条 URL
 */
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -20,13 +21,19 @@ const TYPES = {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
-  let path = decodeURIComponent(url.pathname);
+  const path = decodeURIComponent(url.pathname);
+  /* 生产用无斜杠 URL：/foo/ 一律临时跳到 /foo */
+  if (path.length > 1 && path.endsWith("/")) {
+    res.writeHead(307, { location: path.replace(/\/+$/, "") + url.search });
+    res.end();
+    return;
+  }
   let file = join(DIST, path);
   try {
     const s = await stat(file);
     if (s.isDirectory()) file = join(file, "index.html");
   } catch {
-    if (!extname(path)) { path = path.replace(/\/$/, "") + "/index.html"; file = join(DIST, path); }
+    if (!extname(path)) file = join(DIST, path + ".html");
   }
   try {
     const body = await readFile(file);

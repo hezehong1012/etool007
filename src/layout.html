@@ -13,11 +13,11 @@
 <meta property="og:title" content="{{TITLE}}">
 <meta property="og:description" content="{{DESC}}">
 <meta property="og:url" content="{{CANON}}">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v={{ASSETV}}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b6b5f'/><text x='16' y='22' font-family='monospace' font-size='15' fill='white' text-anchor='middle'>e7</text></svg>">
 {{JSONLD}}
 </head>
-<body>
+<body data-v="{{LAST}}">
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/"><span class="mark">e7</span><span class="name">etool007</span></a>
@@ -61,7 +61,7 @@
   </div>
 </footer>
 
-<script src="/js/app.js" defer></script>
+<script src="/js/app.js?v={{ASSETV}}" defer></script>
 {{SCRIPTS}}
 </body>
 </html>

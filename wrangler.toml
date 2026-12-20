@@ -1,13 +1,16 @@
 name = "etool007"
 compatibility_date = "2026-01-01"
-
-routes = [
-  { pattern = "etool007.com", zone_name = "etool007.com" },
-  { pattern = "etool007.com/*", zone_name = "etool007.com" }
-]
+workers_dev = true
 
 [assets]
 directory = "./dist"
-binding = "ASSETS"
-html_handling = "auto-trailing-slash"
+html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
+
+# 自定义域：etool007.com 目前注册在阿里云（NS 为 DNS11/12.HICHINA.COM），
+# 不在本 Cloudflare 账号下，routes 无法生效。
+# 把域名 NS 改成 Cloudflare 分配的两个 NS 后，删掉注释并重新 wrangler deploy：
+# routes = [
+#   { pattern = "etool007.com", zone_name = "etool007.com" },
+#   { pattern = "etool007.com/*", zone_name = "etool007.com" }
+# ]

@@ -25,6 +25,13 @@ const gTLD = tlds.filter((t) => t.k === "g");
 const idnTLD = tlds.filter((t) => t.k === "idn");
 const largeAirports = airports.filter((a) => a.type === "large_airport");
 
+/* cc TLD -> country name, so a search for "japan" still finds .jp */
+const tldCountry = {};
+for (const c of countries) {
+  const k = String(c.tld || "").replace(/^\./, "").toLowerCase();
+  if (k && !tldCountry[k]) tldCountry[k] = c.name;
+}
+
 /* 抽检表：页面上直接给出行号，用户可回到原始文件核对 */
 function prov(m, file) {
   const d = m.find((x) => x.file === file);
@@ -602,13 +609,13 @@ const tld = {
           <input id="tld-q" type="search" autocomplete="off" spellcheck="false" placeholder="jp · museum · xn--" aria-label="Filter top-level domains">
         </div>
       </div>
-      <div class="meta-line"><span id="tld-status">Country-code domains shown.</span></div>
+      <div class="meta-line"><span id="tld-status">${n(ccTLD.length)} country-code TLDs · type a code such as jp, or a country name.</span></div>
       <div class="result-shell">
         <div class="table-scroll">
           <table class="data">
             <thead><tr><th>TLD</th><th>Kind</th><th>Length</th><th>Source line</th></tr></thead>
             <tbody id="tld-rows">
-              ${ccTLD.map((t) => `<tr data-k="${esc(t.t)}" data-kind="${t.k}"><td class="code">.${esc(t.t)}</td><td>${t.k === "cc" ? "country-code" : t.k === "g" ? "generic" : "IDN"}</td><td class="num">${t.t.length}</td><td class="code muted">${t.l}</td></tr>`).join("\n              ")}
+              ${ccTLD.map((t) => `<tr data-k="${esc((t.t + " " + (tldCountry[t.t] || "")).toLowerCase())}" data-kind="${t.k}"><td class="code">.${esc(t.t)}</td><td>${t.k === "cc" ? "country-code" : t.k === "g" ? "generic" : "IDN"}</td><td class="num">${t.t.length}</td><td class="code muted">${t.l}</td></tr>`).join("\n              ")}
             </tbody>
           </table>
         </div>

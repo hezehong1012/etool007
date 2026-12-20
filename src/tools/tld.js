@@ -33,8 +33,8 @@
       ? "Showing " + shown.length + " of " + list.length + " matches — narrow the filter to see the rest."
       : "Showing " + list.length + " of " + list.length + " matches.";
     status.textContent = q
-      ? list.length + " matches for “" + q + "” in " + (kind === "all" ? "all TLDs" : label(kind) + " TLDs") + "."
-      : (kind === "all" ? "All TLDs in the root zone." : label(kind) + " TLDs.");
+      ? list.length + (list.length === 1 ? " match" : " matches") + " for “" + q + "” in " + (kind === "all" ? "all TLDs" : label(kind) + " TLDs") + "."
+      : E.fmtInt(list.length) + " " + (kind === "all" ? "TLDs in the root zone" : label(kind) + " TLDs") + " · type to filter the list.";
   }
 
   function filterDOM(q) {
@@ -44,7 +44,7 @@
       matched += ok ? 1 : 0;
       if (ok && shown < 600) { r.hidden = false; shown++; } else { r.hidden = true; }
     });
-    status.textContent = q ? matched + " country-code matches for “" + q + "”." : "Country-code domains shown.";
+    status.textContent = q ? matched + " country-code " + (matched === 1 ? "match" : "matches") + " for “" + q + "”." : "248 country-code TLDs · type a code such as jp, or a country name.";
     foot.textContent = matched > 600 ? "600 of " + matched + " matches shown — narrow the filter." : "Showing " + matched + " country-code domains.";
   }
 
@@ -60,7 +60,7 @@
     if (kind === "cc" && domIntact) { filterDOM(q); return; }
     load().then(function (d) {
       var pool = kind === "all" ? d : d.filter(function (t) { return t.k === kind; });
-      var list = q ? pool.filter(function (t) { return t.t.indexOf(q) !== -1; }) : pool;
+      var list = q ? pool.filter(function (t) { return (t.t + " " + (t.c || "")).toLowerCase().indexOf(q) !== -1; }) : pool;
       render(list, q, 600);
     }).catch(function () {
       status.textContent = "The TLD file could not be loaded. Reload the page to try again.";

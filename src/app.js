@@ -17,6 +17,10 @@
   }
 
   function loadJSON(url) {
+    /* 数据文件按构建日期加版本号，避免浏览器缓存把旧数据留给用户 */
+    if (document.body && document.body.getAttribute("data-v")) {
+      url += (url.indexOf("?") === -1 ? "?" : "&") + "v=" + document.body.getAttribute("data-v");
+    }
     if (!cache.has(url)) {
       cache.set(url, fetch(url, { credentials: "same-origin" }).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
