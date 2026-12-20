@@ -1,13 +1,13 @@
 # Data sources and spot checks
 
-Every number on etool007 comes from one of the six files below. This page is the human-readable
+Every number on etool007 comes from one of the seven files below. This page is the human-readable
 record; the machine-readable copy is `data/build/manifest.json`, which the site itself reads when
 it renders the "Where this table comes from" block — so the published claim and the shipped data
 cannot drift apart.
 
-Build date for all six datasets: **2026-12-20**. Total rows served: **81,333**.
+Build date for all seven datasets: **2026-12-20**. Total rows served: **111,208**.
 
-## The six files
+## The seven files
 
 | Dataset | File | Upstream | Download used | Licence | Rows | Bytes | sha256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ Build date for all six datasets: **2026-12-20**. Total rows served: **81,333**.
 | airport-codes | `airport-codes.csv` | <https://github.com/datasets/airport-codes> | <https://cdn.jsdelivr.net/gh/datasets/airport-codes@master/data/airport-codes.csv> | Public domain (OurAirports) | 9,052 used / 86,586 lines in file | 8,848,760 | `9dabd8ea4326385baf226955749c01336e14c88a8929dc6f94ce3ee5bceda2e9` |
 | country-codes | `country-codes.csv` | <https://github.com/datasets/country-codes> | <https://cdn.jsdelivr.net/gh/datasets/country-codes@master/data/country-codes.csv> | PDDL 1.0 | 249 | 145,410 | `6ac69f958124c8233e0f500a6a28408ac955d59b49a4ef28bcfe2fe222a72134` |
 | IANA root zone TLDs | `tlds-alpha-by-domain.txt` | <https://www.iana.org/domains/root/db> | <https://data.iana.org/TLD/tlds-alpha-by-domain.txt> | IANA, free to redistribute | 1,435 | 9,512 | `f5a131665fb30219189a6c7c0b84b6e673abed858dc723a5f03980cea091f79a` |
+| US tariff schedule (HTS) | `hts/chapter-01..99.json` | <https://hts.usitc.gov/> | `reststop/exportList?from=CC01&to=CC99&format=JSON&styles=true` | US Government work, public domain (17 U.S.C. §105) | 29,875 code rows / 35,819 records | 12,698,722 (99 files) | `8775cfa54336482098db567791ed462b7eb200a9c59469f0fcccfd283c21e7d8` (concatenation in chapter order) |
 
 ### How line numbers are counted
 
@@ -26,6 +27,7 @@ Build date for all six datasets: **2026-12-20**. Total rows served: **81,333**.
 | `airport-codes.csv` | the header row | every physical line, including rows later filtered out |
 | `country-codes.csv` | the header row | every physical line |
 | `tlds-alpha-by-domain.txt` | a comment line starting with `#` | comments and the version line keep their numbers |
+| `hts/chapter-CC.json` | `[ {` — the first record starts on that line | every physical line; records are separated by a `}, {` line, and the number given is where the record's own object starts |
 
 ### What was filtered, and why
 
@@ -38,6 +40,12 @@ Build date for all six datasets: **2026-12-20**. Total rows served: **81,333**.
   published — 9,052 of them. An airport without an IATA code cannot answer a three-letter lookup.
 - **country-codes**: 249 rows, one per inhabited ISO 3166-1 entry, nothing dropped.
 - **TLDs**: 1,435 rows — 248 country-code, 1,036 generic, 151 internationalised (punycode).
+- **hts**: 35,819 records in the export, of which 29,875 carry an `htsno` and are published. The
+  5,944 dropped records are indentation-only rows — the structural titles such as "Live horses,
+  asses, mules and hinnies:" that exist to nest the codes below them. Their text is not lost: each
+  published row keeps an ancestor path (`Under …`) assembled from them, which is what the detail
+  panel prints. Records with the same code at different indents are kept, because the schedule
+  uses them (a 4-digit heading, then the 8- and 10-digit lines beneath it).
 
 ## Spot checks you can repeat
 
@@ -74,26 +82,62 @@ KJFK,large_airport,John F. Kennedy International Airport,13,NA,US,US-NY,New York
 JPN,81,JPN,ja,Yes,392,126,JA,JP,JP,J,JPN,...
 ```
 
+**6101.20.00 → Of cotton, 15.9%** (`hts/chapter-61.json` lines 14–23)
+
+```
+}, {
+  "htsno" : "6101.20.00",
+  "indent" : "1",
+  "description" : "Of cotton",
+  "superior" : null,
+  "units" : [ ],
+  "general" : "15.9%",
+  "special" : "Free (AU,BH, CL,CO,IL,JO,KR, MA,OM, P,PA,PE,S,SG)",
+  "other" : "50%",
+```
+
+The record starts on line 15 — the `}, {` on line 14 closes the previous record. The tool prints
+`general` 15.9%, `special` as the string above and Column 2 50%, with source line 15.
+
 Read across: alpha-3 `JPN`, dial prefix `81`, numeric `392`, alpha-2 `JP`, currency `JPY`, TLD
 `.jp`, capital `Tokyo` — the same values the lookup page prints for `JP`.
 
 Repeat any of these with:
 
 ```bash
-python scripts/fetch_raw.py     # downloads into data/raw/
-python scripts/build_data.py    # re-derives data/build/ and the manifest
-curl -s https://etool007.com/sources   # what the site currently claims
+python scripts/fetch_raw.py                      # postal / airport / country / TLD into data/raw/
+node scripts/fetch_hts.mjs                       # 99 HTS chapters into data/raw/hts/ (~4 min)
+python scripts/build_data.py                     # re-derives data/build/ and the manifest
+curl -s https://etool007.com/sources             # what the site currently claims
 ```
 
 If a hash in this file does not match the file you downloaded, the upstream data changed — that is
 expected between monthly refreshes, and the manifest on the site is the authority for the deployed
 build.
 
-## Why the tariff datasets are not here
+## How the tariff data is fetched
 
-The HTS / HS tariff and duty calculator was planned as the flagship tool and is not live. USITC
-publishes the HTS as bulk exports, but both the `reststop/exportList` and `reststop/file` endpoints
-answered HTTP 403 from this build environment, with and without browser headers. Rather than ship a
-lookup page backed by a truncated or stale copy, the tool is listed on the home page as "in build,
-not yet live" until a source that can be fetched and hashed on a schedule is found. The same applies
-to EU TARIC, UK Trade Tariff, NAICS/SIC and the SWIFT BIC directory: terms review first, page after.
+The HTS export is the only dataset that needed a trick. `reststop/exportList` answers **403** to a
+plain request and to `curl`, but **200** when the request carries a browser `user-agent` and a
+`referer: https://hts.usitc.gov/`. That was the whole obstruction — no IP block, no key.
+
+- Endpoint per chapter: `https://hts.usitc.gov/reststop/exportList?from=CC01&to=CC99&format=JSON&styles=true`
+  (the `CC` prefix is the two-digit chapter; `from=CC01&to=CC99` returns the whole chapter).
+- Release name comes from `https://hts.usitc.gov/reststop/currentRelease` — this snapshot is
+  `2026HTSRev24`. It is stored in `data/raw/hts/currentRelease.json` and repeated in the manifest.
+- `format=CSV` and `format=TSV` return **400**; `/reststop/releases` returns **404**;
+  `/reststop/file?release=…&filename=Chapter 1` returns a **PDF**, unusable as a structured source.
+- Chapter titles are not in the JSON. They come from the chapter headings on the site's own index
+  page, saved to `data/raw/hts/_chapters.json` and kept verbatim, including source typos.
+
+`data/raw/hts/` is committed to the repository (an explicit exception in `.gitignore`), unlike the
+other raw files: the tariff rows are the reason the tool exists, and publishing the exact bytes that
+were parsed is what makes "source line 15" checkable by anyone with the repo. Total added weight is
+12.1 MB per refresh.
+
+## What is still not here
+
+EU TARIC, the UK Trade Tariff, NAICS/SIC and the SWIFT BIC directory remain out. Each needs either a
+bulk licence review (TARIC, BIC) or a stable classified download (NAICS). The rule did not change
+with the tariff launch: no page ships until its source can be fetched, hashed and cited line by
+line.

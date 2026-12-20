@@ -77,11 +77,21 @@ const sources = {
       </ol>
       <p>If a row does not match, that is a bug on this site, not a difference of opinion. The correction route is on the <a href="/about">about page</a>.</p>
 
+      <h2>Worked example: check one tariff row</h2>
+      <p>The tariff tool is denser, so the same test in one line. Ask for <a href="/tariff/duty-calculator?q=6101.20.00"><code>6101.20.00</code></a>, and the detail panel says source line <b>15</b> of <code>chapter-61.json</code>.</p>
+      <ol>
+        <li>Download that chapter file from the link in the panel — it is the USITC export, saved byte for byte.</li>
+        <li>Go to line 15. The record begins with <code>"htsno" : "6101.20.00"</code>, then <code>"indent" : "1"</code>, then the description <code>Of cotton</code>.</li>
+        <li>Read <code>general</code>, <code>special</code> and <code>other</code> from the following lines. They are the strings the page prints as General, Special and Column 2; the page does not reformat rates.</li>
+        <li>Hash the file and compare it with the SHA-256 in the tariff page's provenance block. A match proves the line numbering applies to the file you are holding.</li>
+      </ol>
+
       <h2>What “line” means for each format</h2>
       <ul>
         <li><b>CSV files</b> (airports, countries): line 1 is the header. Records start at line 2, and the number shown is the physical line in the file.</li>
         <li><b>GeoNames postal files</b>: tab-separated, no header, so line 1 is already a record.</li>
         <li><b>IANA TLD list</b>: comment lines begin with <code>#</code>; the line number is the physical line, comments included.</li>
+        <li><b>USITC tariff export</b>: one JSON file per chapter, pretty-printed with the records separated by a <code>}, {</code> line. The line number is where that record's object starts, so line 15 of <code>chapter-61.json</code> is the first field of <code>"htsno" : "6101.20.00"</code>.</li>
       </ul>
 
       <h2>Licence obligations, in plain terms</h2>
@@ -89,6 +99,7 @@ const sources = {
         <li><b>GeoNames postal data — CC BY 4.0.</b> Reuse allowed, including commercially, with attribution to GeoNames. If you republish the postal rows, keep the credit.</li>
         <li><b>Airport codes and country codes — public domain.</b> The datasets repositories dedicate the compiled data to the public domain. The underlying facts come from OurAirports and from ISO/ITU/UN registries respectively.</li>
         <li><b>IANA TLD list.</b> Published by IANA for public use; the list itself is a factual record of the root zone.</li>
+        <li><b>USITC tariff schedule — US Government work.</b> The HTS is prepared by the US International Trade Commission and is not subject to copyright in the United States (17 U.S.C. §105). It is reproduced here with the revision name in the manifest, unedited apart from dropping heading-only rows that carry no code and re-keying the fields.</li>
       </ul>
       <p>ISO 3166 and ISO 4217 are standards; the codes themselves are facts, but the official publications are not reproduced here. Currency names and country names in the table come from the open dataset, not from ISO's paid documents.</p>
     </div>
@@ -102,7 +113,7 @@ const sources = {
         <li><b>SWIFT BIC directory.</b> Its terms prohibit copying and bulk redistribution. Bank identifier lookups will use GLEIF LEI records plus a published BIC mapping, or not ship at all.</li>
         <li><b>WCO HS Explanatory Notes, ISO standard texts, CAS registry names.</b> Licensed publications; not reproduced.</li>
         <li><b>Postal operator address files.</b> Commercial in the US, Canada and the UK, so no street-level validation is offered.</li>
-        <li><b>Live flight, tariff and customs rate feeds.</b> Either rate-limited or terms-restricted; the ones that are usable will be added as separate tools only after the licence review.</li>
+        <li><b>Live flight and customs clearance feeds.</b> Either rate-limited or terms-restricted; the ones that are usable will be added as separate tools only after the licence review.</li>
       </ul>
     </div>
   </section>

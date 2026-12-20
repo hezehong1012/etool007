@@ -1,0 +1,5 @@
+# 原始导出与派生 JSON 必须逐字节稳定：行号和 sha256 都按 LF 字节计算，
+# 关掉 git 的换行转换，否则 Windows 上 clone 出来的文件哈希与页面声明不符。
+data/raw/hts/* -text
+data/build/** -text
+*.sh text eol=lf

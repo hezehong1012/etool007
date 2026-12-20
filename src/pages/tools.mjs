@@ -111,7 +111,7 @@ const home = {
   <section class="hero">
     <p class="eyebrow">reference data · traceable rows</p>
     <h1>Look it up once. Then check the row yourself.</h1>
-    <p class="lead">Four lookups over public datasets: postal codes, ISO country codes, airport codes and top-level domains. Each result carries the source file and the exact line it came from, so a number here can be traced back to the original file instead of taken on faith.</p>
+    <p class="lead">Five lookups over public datasets: postal codes, ISO country codes, airport codes, top-level domains and the US tariff schedule. Each result carries the source file and the exact line it came from, so a number here can be traced back to the original file instead of taken on faith.</p>
     <div class="hero-meta">
       <div><b>${n(totalRows)}</b>rows served</div>
       <div><b>${manifest.length}</b>public source files</div>
@@ -121,8 +121,14 @@ const home = {
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>Live tools</h2><span class="count">4 tools · ${manifest.length} datasets loaded</span></div>
+    <div class="section-head"><h2>Live tools</h2><span class="count">5 tools · ${manifest.length} datasets loaded</span></div>
     <div class="grid">
+      <a class="card" href="/tariff/duty-calculator">
+        <span class="kicker">tariff</span>
+        <h3>US HTS lookup and duty calculator</h3>
+        <p>Search all 99 chapters of the tariff schedule, read the General, Special and Column 2 rates as printed, and compute duty on a value and quantity.</p>
+        <div class="stat">${n(htsIndex.reduce((a, c) => a + c.n, 0))} code rows · ${htsIndex.length} chapters</div>
+      </a>
       <a class="card" href="/geo/postal-code-lookup">
         <span class="kicker">postal</span>
         <h3>Postal code lookup</h3>
@@ -168,7 +174,6 @@ const home = {
       <h2>In build, not yet live</h2>
       <p>These are planned tools whose data is either blocked or needs a licence review. They are listed so you know what is coming; none of them is published as a thin placeholder page.</p>
       <ul>
-        <li><b>HTS / HS tariff lookup and duty calculator.</b> USITC publishes the HTS as bulk exports, but the export endpoint refuses requests from this build environment (HTTP 403). Until a licensed copy is loaded, no tariff page ships.</li>
         <li><b>EU TARIC and UK Trade Tariff.</b> Both have public web interfaces; bulk reuse needs a check of their terms first.</li>
         <li><b>NAICS / SIC industry codes.</b> Census publishes the structure; the classifier files need a stable download location.</li>
         <li><b>Bank identifiers.</b> SWIFT's BIC directory forbids bulk copying, so the plan is GLEIF LEI data plus a BIC mapping, not the BIC directory itself.</li>
@@ -179,7 +184,7 @@ const home = {
 
   ${faqBlock([
     ["What makes this different from a random lookup site?", "Each record carries the line number it came from in a named, hashed source file, and the licence for that file is stated on the page. You can reproduce any value without trusting this site."],
-    ["Why only four tools?", "Because four are done properly. Publishing dozens of near-duplicate pages — one per code, one per city — is exactly the pattern search engines treat as low-value bulk content. The lookup stays on one page per question instead."],
+    ["Why only five tools?", "Because five are done properly. Publishing dozens of near-duplicate pages — one per code, one per city, one per tariff line — is exactly the pattern search engines treat as low-value bulk content. The lookup stays on one page per question instead, and the whole tariff schedule lives behind a single searchable page rather than 29,875 separate ones."],
     ["Is the data fresh?", "The footer shows the build date. Datasets are refreshed from their upstream sources on a monthly cadence, and the date moves only when the files actually change."],
     ["Can I use the data in my own product?", "The licences differ per dataset and are listed on the sources page: public domain for airports and country codes, CC BY 4.0 for GeoNames postal data, IANA's terms for the TLD list. Attribution requirements are stated per file."],
   ])}
@@ -649,5 +654,145 @@ const tld = {
 </div>`,
 };
 
-export const toolPages = [home, postal, country, airport, tld];
+/* ---------------- tariff (US HTS) ---------------- */
+let htsIndex = [];
+let htsMeta = null;
+try {
+  htsIndex = read("hts/index.json");
+  htsMeta = read("hts/_meta.json");
+} catch (e) {
+  htsIndex = [];
+}
+
+const htsFaq = [
+  ["Is the number this calculator prints the duty I will actually pay?", "No. It is the rate printed on one HTS line, applied to the value and quantity you type. The entry summary adds the merchandise processing fee, any Section 301 or Section 232 duties, anti-dumping or countervailing duties where cases exist, and it deducts preferential treatment only if the origin rule in the HTS General Notes is satisfied. Use the figure to size a landed cost, not to file an entry."],
+  ["Why does it ask for a quantity as well as a value?", "Because many lines carry a specific or compound duty — 8.4¢/kg, or 4.4¢/kg plus 8.5%. Those cannot be computed from value alone. Enter the quantity in the unit the line prints (kg, dozen, litre, m²). Without it the calculator reports the ad valorem part only and says so."],
+  ["What do the two-letter codes in the Special column mean?", "They are program codes defined in the HTS General Notes, not country codes the site has mapped for you. AU is the Australia FTA, KR the Korea FTA, S the Singapore FTA, and so on, but whether a shipment qualifies depends on the product-specific rule of origin, documentation and direct-shipment conditions. This page prints the codes exactly as the schedule does and does not infer eligibility from a country name."],
+  ["Why do some rates say “The duty provided in the applicable subheading + 25%”?", "Chapter 99 imposes additional duties by reference to the subheading that would otherwise apply. Resolving that reference needs the full classification of the goods, so the calculator refuses to compute it and shows the printed text instead. Chapter 99 lines are included in the data because they are part of the schedule, not because they can be arithmetic."],
+  ["How do I check a single row?", "Every result shows a source line number. Download that chapter's JSON from the link in the detail panel, go to the line, and the record should match field for field; the SHA-256 of the exact file parsed is listed in the provenance block on this page and on the sources page."],
+];
+
+const htsChapters = htsIndex.map((c) => c);
+const htsRows = htsMeta ? htsMeta.total_rows : 0;
+const htsRecords = htsMeta ? htsMeta.chapters.reduce((a, c) => a + (c.records || 0), 0) : 0;
+
+const duty = {
+  path: "/tariff/duty-calculator",
+  title: "US HTS lookup and duty calculator — 2026 tariff schedule",
+  desc: "Look up a US HTS code across all 99 chapters, read the General, Special and Column 2 rates as printed, and compute duty on a value and quantity.",
+  scripts: ["duty.js"],
+  jsonld: {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        name: "US HTS lookup and duty calculator",
+        url: "https://etool007.com/tariff/duty-calculator",
+        applicationCategory: "ReferenceApplication",
+        operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript for the lookup; the chapter index below works without it.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        description: "Harmonized Tariff Schedule of the United States, all chapters, with printed rates and a duty calculator that shows its arithmetic.",
+        isAccessibleForFree: true,
+      },
+      crumb("HTS duty calculator", "/tariff/duty-calculator"),
+      faqLD(htsFaq, "https://etool007.com/tariff/duty-calculator"),
+    ],
+  },
+  body: ({ manifest, last }) => `<div class="wrap">
+  <section class="hero">
+    <p class="eyebrow">tariff · HTS ${htsMeta ? esc(htsMeta.release) : "2026"} · 99 chapters</p>
+    <h1>US HTS lookup and duty calculator</h1>
+    <p class="lead">The full Harmonized Tariff Schedule, ${n(htsRows)} code rows across 99 chapters, taken from USITC's own machine-readable export. Each row keeps the line it sits on in the downloaded file, and the calculator shows the arithmetic instead of hiding it behind a single number.</p>
+    <div class="hero-meta">
+      <div><b>${n(htsRows)}</b>code rows</div>
+      <div><b>${n(htsRecords)}</b>records incl. headings</div>
+      <div><b>99</b>chapters</div>
+      <div><b>${esc(last)}</b>last data rebuild</div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:26px">
+    <div class="tool" id="duty-tool">
+      <div class="tool-bar">
+        <div class="search">
+          <input id="duty-q" type="search" inputmode="text" autocomplete="off" spellcheck="false"
+                 placeholder="6101.20.00 · 6101 · sweater" aria-label="HTS code or product word">
+        </div>
+      </div>
+      <div class="meta-line">
+        <span id="duty-status">Type a code to search by prefix, or a word to search headings. Nothing leaves your browser.</span>
+      </div>
+      <div class="result-shell">
+        <div class="table-scroll">
+          <table class="data">
+            <thead><tr><th>HTS code</th><th>Description</th><th class="hide-sm">General</th><th class="hide-sm">Special</th><th class="hide-sm">Column 2</th><th>Line</th></tr></thead>
+            <tbody id="duty-rows"><tr><td colspan="6" class="empty">Results appear here.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-foot" id="duty-foot">Codes search by prefix: 61 loads a chapter, 6101 a heading, 6101.20.00 an exact subheading. Words search 961 headings.</div>
+      </div>
+      <div class="detail" id="duty-detail" hidden></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="narrow prose">
+      <h2>Reading the three rate columns</h2>
+      <p>Every dutiable line prints up to three rates side by side. They are not alternatives you pick from freely — which one applies is decided by the country of origin and the programme that country falls under.</p>
+      <table>
+        <thead><tr><th>Column</th><th>When it applies</th><th>How it is printed</th></tr></thead>
+        <tbody>
+          <tr><td><b>General</b></td><td>Origins with normal trade relations that are not claiming a preference</td><td><code>15.9%</code>, <code>Free</code>, <code>8.4¢/kg</code></td></tr>
+          <tr><td><b>Special</b></td><td>Origins claiming a programme rate, if the rule of origin is met</td><td><code>Free (AU,BH,CL,…)</code>, <code>17.1% (AU)</code></td></tr>
+          <tr><td><b>Column 2</b></td><td>Origins without normal trade relations</td><td><code>50%</code>, <code>$1.10/kg + 40%</code></td></tr>
+        </tbody>
+      </table>
+      <p>The Special column is the one most often misread. It lists programme codes in parentheses after each rate, and a line can carry several: <code>Free (AU,BH,CL,CO,IL,JO,KR,MA,OM,P,PA,PE,S,SG) 16.6% (JP)</code> means the first group enters free while the second pays 16.6%. The code tells you which programme, not whether your goods qualify.</p>
+
+      <h2>What the calculator will and will not do</h2>
+      <ul>
+        <li><b>Ad valorem rates</b> — percentages and <code>Free</code> — are multiplied by the customs value you enter. That part is pure arithmetic.</li>
+        <li><b>Specific rates</b> — cents or dollars per kilogram, dozen, litre, square metre — are multiplied by the quantity you enter, in the unit the line prints. Leave the quantity blank and the calculator returns the ad valorem part only, labelled as such.</li>
+        <li><b>Compound rates</b> such as <code>4.4¢/kg + 8.5%</code> need both inputs, and both parts are shown as separate steps.</li>
+        <li><b>Reference rates</b> such as <code>The duty provided in the applicable subheading + 25%</code> are printed but not computed. They point at another subheading, and resolving that needs the finished classification.</li>
+        <li><b>Nothing else is added.</b> Merchandise processing fee, harbour maintenance fee, Section 301 and 232 duties, AD/CVD, tariff-rate quota mechanics and PGA requirements are outside the printed rate and outside this page.</li>
+      </ul>
+      <div class="note"><b>Programme codes are reprinted, not interpreted.</b> The site deliberately does not map a country to a programme code. A Korean-origin sweater does not automatically take the KR rate: the product-specific rule of origin in the General Notes, the certificate of origin and the direct-shipment condition all have to hold, and that is a classification decision rather than a lookup.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="prose">
+      <h2>All 99 chapters</h2>
+      <p>Chapters run from live animals to special provisions. The count beside each title is the number of code rows served from that chapter's export, so you can see where the schedule is dense before you open it. Chapters 98 and 99 exist but hold special classifications and temporary duties; a code found there usually modifies a Chapter 1–97 rate rather than replacing it.</p>
+      <div class="chgrid">
+        ${htsChapters.map((c) => `<button type="button" class="chbtn" data-ch="${esc(c.c)}">
+          <b>${esc(c.c)}</b>
+          <span>${esc(c.t || "(no title in source)")}</span>
+          <i>${n(c.n)}</i>
+        </button>`).join("\n        ")}
+      </div>
+      <p class="muted" style="font-size:.86rem">Titles are the chapter headings as USITC publishes them. A few carry typing quirks in the source itself — chapter 71 prints “stones,precious” without a space — and they are kept verbatim so that a diff against the source stays honest.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="narrow prose">
+      <h2>Limits worth knowing before you quote a number</h2>
+      <ul>
+        <li><b>Classification is the hard part, not the rate.</b> Finding a code here does not mean your product belongs to it. The General Rules of Interpretation and the chapter notes decide that, and a wrong code makes a correct calculation useless.</li>
+        <li><b>One revision snapshot.</b> This is ${htsMeta ? esc(htsMeta.release) : "the 2026 schedule"}, retrieved ${esc(htsMeta ? htsMeta.built_at : last)}. USITC publishes revisions through the year, and each one can move rates, codes and footnotes.</li>
+        <li><b>Footnotes are shown, not applied.</b> Where a line carries an endnote — “See 9903.90.08” for instance — the detail panel prints it, but the referenced provision is a separate line elsewhere in the schedule.</li>
+        <li><b>No quota state.</b> The export carries a quota field that is empty for every record, so quota fill status, which changes daily, is not represented here at all.</li>
+      </ul>
+    </div>
+    ${prov(manifest, "hts/chapter-*.json")}
+  </section>
+
+  ${faqBlock(htsFaq)}
+</div>`,
+};
+
+export const toolPages = [home, postal, country, airport, tld, duty];
 export { prov, faqBlock, crumb, faqLD, esc, n, ccTLD, gTLD, idnTLD };

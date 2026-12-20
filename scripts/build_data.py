@@ -64,6 +64,14 @@ SOURCES = {
 
 BUILT_AT = time.strftime("%Y-%m-%d")
 
+HTS_SOURCE = {
+    "title": "USITC Harmonized Tariff Schedule of the United States",
+    "url": "https://hts.usitc.gov/",
+    "download": "https://hts.usitc.gov/reststop/exportList?from=CC01&to=CC99&format=JSON&styles=true",
+    "license": "U.S. Government work — public domain (17 U.S.C. §105)",
+    "note": "Line numbers are physical lines in the saved chapter export (data/raw/hts/chapter-CC.json); record numbers are the 1-based position in that chapter's JSON array as returned by the API.",
+}
+
 
 def sha256(path):
     h = hashlib.sha256()
@@ -92,6 +100,122 @@ def write_json(name, obj, pretty=False):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=None if pretty else (",", ":"))
     return os.path.getsize(path)
+
+
+def hts_record_lines(path):
+    """返回 JSON 数组每个元素的物理起始行号（1 起）。
+    依据：导出文件是 pretty JSON，元素之间以 '}, {' 一行分隔，首元素与 '[' 同行。
+    数量与 json 解析结果不一致时返回 None，调用方把 l 置空并只保留数组序号 i。"""
+    starts = []
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, start=1):
+            s = line.rstrip("\n")
+            if n == 1 and s.lstrip().startswith("[ {"):
+                starts.append(1)
+            elif s == "}, {":
+                starts.append(n + 1)
+    return starts
+
+
+def build_hts(manifest):
+    src_dir = os.path.join(RAW, "hts")
+    chapters_meta = {}
+    cpath = os.path.join(src_dir, "_chapters.json")
+    if os.path.exists(cpath):
+        with open(cpath, encoding="utf-8") as f:
+            chapters_meta = {str(c["c"]): c["title"] for c in json.load(f)}
+
+    index, headings, per_chapter = [], [], []
+    total_rows = 0
+    total_bytes = 0
+    combined = hashlib.sha256()
+    empty_codes = 0
+
+    for ch in range(1, 100):
+        cc = f"{ch:02d}"
+        path = os.path.join(src_dir, f"chapter-{cc}.json")
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as f:
+            raw_bytes = f.read()
+        combined.update(raw_bytes)
+        total_bytes += len(raw_bytes)
+        records = json.loads(raw_bytes.decode("utf-8"))
+        starts = hts_record_lines(path)
+        line_ok = starts is not None and len(starts) == len(records)
+
+        lines = []
+        stack = []  # [(indent, description)]
+        for i, rec in enumerate(records, start=1):
+            h = (rec.get("htsno") or "").strip()
+            ind = int(rec.get("indent") or 0)
+            desc = (rec.get("description") or "").strip()
+            while stack and stack[-1][0] >= ind:
+                stack.pop()
+            if not h:
+                empty_codes += 1
+                if desc:
+                    stack.append((ind, desc))
+                continue
+            item = {
+                "h": h,
+                "i": i,
+                "l": starts[i - 1] if line_ok else None,
+                "ind": ind,
+                "d": desc,
+                "u": rec.get("units") or [],
+                "g": (rec.get("general") or "").strip(),
+                "s": (rec.get("special") or "").strip(),
+                "o": (rec.get("other") or "").strip(),
+            }
+            if ind > 0 and stack:
+                item["p"] = " › ".join((d[:120] + "…") if len(d) > 120 else d for _, d in stack[-3:])
+            fn = rec.get("footnotes") or []
+            if fn:
+                item["fn"] = " · ".join(f"{','.join(x.get('columns') or [])}: {x.get('value','').strip()}" for x in fn)[:400]
+            add = rec.get("additionalDuties") or rec.get("addiitionalDuties") or ""
+            if isinstance(add, str) and add.strip():
+                item["ad"] = add.strip()
+            lines.append(item)
+            if desc:
+                stack.append((ind, desc))
+
+        size = write_json(os.path.join("hts", f"{cc}.json"), {"c": cc, "t": chapters_meta.get(str(ch), ""), "n": len(lines), "lines": lines})
+        total_rows += len(lines)
+        index.append({"c": cc, "n": len(lines), "t": chapters_meta.get(str(ch), ""), "b": len(raw_bytes)})
+        per_chapter.append({
+            "chapter": cc,
+            "bytes": len(raw_bytes),
+            "sha256": hashlib.sha256(raw_bytes).hexdigest(),
+            "records": len(records),
+            "lines": len(lines),
+            "lines_kept_physical": line_ok,
+            "json_bytes": size,
+        })
+
+        for item in lines:
+            if len(item["h"]) == 4:
+                headings.append({"h": item["h"], "d": item["d"][:160], "c": cc})
+
+    write_json("hts/index.json", index)
+    write_json("hts/headings.json", headings)
+    write_json("hts/_meta.json", {"release": "2026HTSRev24", "built_at": BUILT_AT, "total_rows": total_rows, "chapters": per_chapter})
+
+    meta = dict(HTS_SOURCE)
+    meta.update({
+        "file": "hts/chapter-*.json",
+        "release": "2026HTSRev24",
+        "bytes": total_bytes,
+        "sha256": combined.hexdigest(),
+        "rows": total_rows,
+        "built_at": BUILT_AT,
+        "json_bytes": sum(x["json_bytes"] for x in per_chapter),
+        "chapters": len(per_chapter),
+        "records_total": sum(x["records"] for x in per_chapter),
+        "headings": len(headings),
+        "structural_rows_dropped": empty_codes,
+    })
+    manifest.append(meta)
 
 
 def build_countries(manifest):
@@ -252,6 +376,11 @@ def main():
         print("  skip airports (missing)")
     print("postal...")
     build_postal(manifest)
+    print("hts...")
+    if os.path.exists(os.path.join(RAW, "hts", "chapter-01.json")):
+        build_hts(manifest)
+    else:
+        print("  skip hts (missing; run node scripts/fetch_hts.mjs)")
 
     manifest.sort(key=lambda m: m["file"])
     write_json("manifest.json", manifest, pretty=True)

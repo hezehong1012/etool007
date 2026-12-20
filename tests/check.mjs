@@ -158,8 +158,44 @@ try {
   if (!Array.isArray(beverly) || beverly[7] < 1) fails.push("postal: 90210 row missing source line");
 
   const manifest = json("data/manifest.json");
-  if (manifest.length !== 6) fails.push(`manifest has ${manifest.length} datasets (expected 6)`);
+  if (manifest.length !== 7) fails.push(`manifest has ${manifest.length} datasets (expected 7)`);
   if (!manifest.every((m) => /^[0-9a-f]{64}$/.test(m.sha256))) fails.push("manifest: bad sha256");
+
+  /* HTS：99 章、行号对得上、抽检行内容正确 */
+  const hts = manifest.find((m) => String(m.file || "").startsWith("hts/"));
+  if (!hts) fails.push("manifest: missing hts entry");
+  else {
+    if (hts.chapters !== 99) fails.push(`hts: ${hts.chapters} chapters (expected 99)`);
+    if (!/2026HTSRev\d+/.test(hts.release || "")) fails.push(`hts: unexpected release "${hts.release}"`);
+    if (hts.rows < 29000) fails.push(`hts: only ${hts.rows} code rows`);
+  }
+  const htsIndex = json("data/hts/index.json");
+  if (htsIndex.length !== 99) fails.push(`hts/index.json: ${htsIndex.length} chapters`);
+  const htsMeta = json("data/hts/_meta.json");
+  const noLines = htsMeta.chapters.filter((c) => !c.lines_kept_physical);
+  if (noLines.length) fails.push(`hts: ${noLines.length} chapters lost physical line numbers (${noLines.slice(0, 3).map((c) => c.chapter).join(", ")})`);
+
+  const ch61 = json("data/hts/61.json");
+  const cotton = ch61.lines.find((l) => l.h === "6101.20.00");
+  if (!cotton) fails.push("hts: 6101.20.00 missing from chapter 61");
+  else {
+    if (cotton.l !== 15) fails.push(`hts: 6101.20.00 at line ${cotton.l} (expected 15)`);
+    if (cotton.g !== "15.9%") fails.push(`hts: 6101.20.00 general rate "${cotton.g}"`);
+    if (!/^Free \(/.test(cotton.s || "")) fails.push("hts: 6101.20.00 special rate not printed as expected");
+  }
+  /* 行号必须单调递增且不越界 */
+  let prev = 0, badOrder = 0;
+  for (const l of ch61.lines) {
+    if (l.l == null) continue;
+    if (l.l <= prev) badOrder++;
+    prev = l.l;
+  }
+  if (badOrder) fails.push(`hts: chapter 61 has ${badOrder} out-of-order line numbers`);
+  const ch99 = json("data/hts/99.json");
+  if (!ch99.lines.some((l) => /applicable subheading/i.test(l.g + " " + l.s))) fails.push("hts: chapter 99 lost its 'applicable subheading' reference rates");
+  const headings = json("data/hts/headings.json");
+  if (headings.length < 900) fails.push(`hts/headings.json: only ${headings.length} headings`);
+  if (!headings.every((h) => h.h.length === 4)) fails.push("hts/headings.json: non 4-digit code");
 } catch (e) {
   fails.push(`data check crashed: ${e.message}`);
 }

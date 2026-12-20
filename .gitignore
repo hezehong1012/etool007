@@ -5,6 +5,7 @@ logs/
 .tmp/
 *.log
 __pycache__/
-# 原始数据体积较大，可随时用 scripts/fetch_raw.py 重新拉取；
-# 需要离线复现或审计时再决定是否提交（见 README）。
-data/raw/
+# 原始数据体积较大，可随时用 scripts/fetch_raw.py / fetch_hts.mjs 重新拉取。
+# 例外：data/raw/hts/ 要提交——关税行号是页面承诺的溯源锚点，必须让人能直接打开原始文件核对。
+data/raw/*
+!data/raw/hts/

@@ -186,8 +186,36 @@ table.data .muted { color: var(--muted); }
 }
 .copy:hover { border-color: var(--accent); color: var(--accent-ink); }
 
-/* ---------- provenance ---------- */
-.prov {
+/* ---------- duty calculator ---------- */
+.prog-list { margin-top: 12px; font-size: .82rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.prog-list .tag { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.calc { margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 14px 16px; }
+.calc-head { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.calc-grid { display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+.calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+.calc-grid input, .calc-grid select {
+  font: 14px/1 var(--mono); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 9px; min-width: 0;
+}
+.calc-grid input:focus, .calc-grid select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.calc-grid label[hidden] { display: none; }
+.calc-out { margin-top: 12px; font-size: .88rem; color: var(--ink-2); }
+.calc-num { font-family: var(--mono); font-size: 1.5rem; font-weight: 600; color: var(--ink); letter-spacing: -.02em; margin-top: 8px; }
+.calc-steps { font-family: var(--mono); font-size: .82rem; color: var(--ink-2); margin-top: 4px; }
+
+/* ---------- chapter grid ---------- */
+.chgrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin: 18px 0; }
+.chbtn {
+  display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; text-align: left;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 10px; cursor: pointer; color: inherit; font: inherit;
+}
+.chbtn:hover { border-color: var(--accent); }
+.chbtn b { font-family: var(--mono); font-size: .82rem; color: var(--accent-ink); }
+.chbtn span { font-size: .82rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chbtn i { font-family: var(--mono); font-size: .72rem; color: var(--muted); font-style: normal; }
+
+/* ---------- provenance ---------- */.prov {
   margin-top: 30px; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel-2); padding: 16px 18px; font-size: .85rem;
 }
