@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANON}}">
+{{ROBOTS}}
+<meta name="theme-color" content="#0b6b5f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="etool007">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANON}}">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b6b5f'/><text x='16' y='22' font-family='monospace' font-size='15' fill='white' text-anchor='middle'>e7</text></svg>">
+{{JSONLD}}
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/"><span class="mark">e7</span><span class="name">etool007</span></a>
+    <nav class="nav">{{NAV}}</nav>
+  </div>
+</header>
+
+<main>
+{{BODY}}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>etool007</h4>
+        <p>Reference lookups over public datasets. Every row carries the source line it came from, so a result can be checked against the original file instead of trusted.</p>
+      </div>
+      <div>
+        <h4>Tools</h4>
+        <ul>
+          <li><a href="/geo/postal-code-lookup">Postal code lookup</a></li>
+          <li><a href="/ids/country-code-lookup">Country code lookup</a></li>
+          <li><a href="/ids/airport-code-lookup">Airport code lookup</a></li>
+          <li><a href="/ids/tld-directory">TLD directory</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Trust</h4>
+        <ul>
+          <li><a href="/sources">Sources &amp; spot checks</a></li>
+          <li><a href="/about">How this site is built</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>data built {{LAST}}</span>
+      <span>© 2026 etool007</span>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/app.js" defer></script>
+{{SCRIPTS}}
+</body>
+</html>

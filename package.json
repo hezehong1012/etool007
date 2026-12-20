@@ -1,0 +1,14 @@
+{
+  "name": "etool007",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Reference data tools with per-row source traceability",
+  "scripts": {
+    "data": "python scripts/fetch_raw.py && python scripts/build_data.py",
+    "build": "node build.mjs",
+    "test": "node tests/check.mjs",
+    "dev": "node build.mjs && node tests/serve.mjs",
+    "deploy": "node build.mjs && node tests/check.mjs && wrangler deploy"
+  }
+}

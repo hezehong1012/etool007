@@ -1,0 +1,13 @@
+name = "etool007"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "etool007.com", zone_name = "etool007.com" },
+  { pattern = "etool007.com/*", zone_name = "etool007.com" }
+]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

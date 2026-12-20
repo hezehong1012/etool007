@@ -1,0 +1,10 @@
+node_modules/
+dist/
+logs/
+.wrangler/
+.tmp/
+*.log
+__pycache__/
+# 原始数据体积较大，可随时用 scripts/fetch_raw.py 重新拉取；
+# 需要离线复现或审计时再决定是否提交（见 README）。
+data/raw/
