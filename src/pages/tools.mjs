@@ -247,7 +247,7 @@ const postal = {
       <div class="result-shell">
         <div class="table-scroll">
           <table class="data">
-            <thead><tr><th>Code</th><th>Place</th><th>State / province</th><th>County</th><th>Source line</th></tr></thead>
+            <thead><tr><th>Code</th><th>Place</th><th>State / province</th><th class="hide-sm">County</th><th>Source line</th></tr></thead>
             <tbody id="postal-rows"><tr><td colspan="5" class="empty">Results appear here.</td></tr></tbody>
           </table>
         </div>
@@ -500,7 +500,7 @@ const airport = {
       <div class="result-shell">
         <div class="table-scroll">
           <table class="data">
-            <thead><tr><th>IATA</th><th>ICAO</th><th>Airport</th><th>City</th><th>Country</th><th>Type</th><th>Source line</th></tr></thead>
+            <thead><tr><th>IATA</th><th>ICAO</th><th>Airport</th><th class="hide-sm">City</th><th class="hide-sm">Country</th><th class="hide-sm">Type</th><th>Source line</th></tr></thead>
             <tbody id="airport-rows">
               <tr><td colspan="7" class="empty">Loading…</td></tr>
             </tbody>

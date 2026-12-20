@@ -226,4 +226,7 @@ table.data .muted { color: var(--muted); }
   .detail dl { grid-template-columns: 104px 1fr; }
   .prov dl { grid-template-columns: 1fr; }
   .nav { gap: 12px; }
+  /* 窄屏优先保留“来源行号”，次要列收起 */
+  .hide-sm { display: none; }
+  table.data th, table.data td { padding: 8px 9px; }
 }

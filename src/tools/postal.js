@@ -71,7 +71,7 @@
           '<td class="code">' + E.escapeHTML(r[0]) + "</td>" +
           "<td>" + E.escapeHTML(r[1]) + "</td>" +
           "<td>" + E.escapeHTML(r[2] || "—") + "</td>" +
-          "<td>" + E.escapeHTML(r[4] || "—") + "</td>" +
+          '<td class="hide-sm">' + E.escapeHTML(r[4] || "—") + "</td>" +
           '<td class="code muted">' + r[7] + "</td></tr>";
       }).join("");
     }

@@ -31,9 +31,9 @@
         '<td class="code">' + esc(a.iata) + "</td>" +
         '<td class="code muted">' + esc(a.icao) + "</td>" +
         "<td>" + esc(a.name) + "</td>" +
-        "<td>" + esc(a.city || "—") + "</td>" +
-        '<td class="code">' + esc(a.cc) + "</td>" +
-        "<td>" + typeLabel(a.type) + "</td>" +
+        '<td class="hide-sm">' + esc(a.city || "—") + "</td>" +
+        '<td class="code hide-sm">' + esc(a.cc) + "</td>" +
+        '<td class="hide-sm">' + typeLabel(a.type) + "</td>" +
         '<td class="code muted">' + a.l + "</td></tr>";
     }).join("");
     if (note) foot.textContent = note;
