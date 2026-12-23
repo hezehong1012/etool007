@@ -211,7 +211,7 @@ def build_manifest(stats, names, names_size):
         {
             "file": "data/curated/*.json",
             "title": "策展 日本人名リスト（名字・男性名・女性名）",
-            "url": "https://www.post.japanpost.jp/zipcode/dl/kogaki-zip.html",
+            "url": "",
             "download": "",
             "license": "運営者が公開ランキングをもとに手工整理（data/curated/README.md）",
             "note": "ローマ字は仮名から決定論的に生成（scripts/jp_text.py）。",
