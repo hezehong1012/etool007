@@ -1,7 +1,7 @@
 /* Content, indexability and arithmetic checks.
    node tests/check.mjs   — must print "all checks passed" and exit 0.
 */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
@@ -44,6 +44,14 @@ ok("dist holds the page, its assets, the sitemap and the 404", () => {
   ]) {
     readFileSync(join(DIST, p));
   }
+});
+
+ok("the IndexNow key file, when present, is published and matches its source", () => {
+  const keyPath = join(ROOT, ".indexnow-key");
+  if (!existsSync(keyPath)) return;
+  const key = readFileSync(keyPath, "utf8").trim();
+  assert.match(key, /^[0-9a-f]{32}$/, `key looks wrong: ${key}`);
+  assert.equal(read(`fee/ebay/${key}.txt`), key);
 });
 
 const tool = read("fee/ebay/index.html");

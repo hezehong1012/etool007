@@ -77,3 +77,27 @@ Three notes:
    Tools and Search Console; the page needs no `robots.txt` entry to be crawled.
 3. Drop an `.indexnow-key` file in this directory and the build also emits its verification file into
    `dist/fee/ebay/` for IndexNow.
+
+## Indexing
+
+The key in `.indexnow-key` (`81c11ea41e1116ded008b58e7d51c381`) is already wired: `node build.mjs`
+copies it to `dist/fee/ebay/81c11ea41e1116ded008b58e7d51c381.txt`, and `tests/check.mjs` fails if the
+published copy drifts from the source. Because this worker has no route at the host root, the key
+file is **not** at `/_indexnow-key.txt`; pass `keyLocation` explicitly when submitting:
+
+```bash
+python indexnow_submit.py \
+  --key 81c11ea41e1116ded008b58e7d51c381 \
+  --key-location https://etool007.com/fee/ebay/81c11ea41e1116ded008b58e7d51c381.txt \
+  --url https://etool007.com/fee/ebay
+```
+
+Submit once, then wait. Repeated pushes of the same URL do not speed anything up, and once the page
+is indexed the sitemap is enough for the next rate update (`lastmod` follows `CHECKED`).
+
+Pre-index audit (`seo-google-index` skill, Googlebot smartphone UA, run against the local build):
+`0 FAIL`, 1,484 words, 34.5% text/HTML ratio, single-hop 301 from `/fee/ebay/`, canonical
+self-referencing. Two warnings are localhost artifacts (`http` scheme, canonical on another host);
+the third, a 24.4% unique-word ratio, comes from the 18-row rate table repeating "the first $X at Y%"
+and is expected for this page type.
+
