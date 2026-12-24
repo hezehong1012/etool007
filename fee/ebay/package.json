@@ -1,9 +1,9 @@
 {
-  "name": "etool007-apex",
+  "name": "etool007-ebay-fee",
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "description": "etool007 apex site: navigation page at / and the eBay fee calculator at /fee/ebay",
+  "description": "eBay fee calculator served at https://etool007.com/fee/ebay — self-contained: page, styles, rate model, build, tests",
   "scripts": {
     "build": "node build.mjs",
     "test": "node tests/check.mjs",

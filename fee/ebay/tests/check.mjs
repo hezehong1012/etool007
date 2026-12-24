@@ -14,10 +14,11 @@ import {
   breakEvenItemPrice,
   salesToCoverSubscription,
   getCategory,
-} from "../fee/ebay/fees.js";
+} from "../fees.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
+const URL_PATH = "fee/ebay";
 const read = (p) => readFileSync(join(DIST, p), "utf8");
 
 let checks = 0;
@@ -30,15 +31,23 @@ const near = (a, b, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, `expected ${b}, got ${a}`);
 
 /* ---------- files exist ---------- */
-ok("dist has the two pages", () => {
-  for (const p of ["index.html", "fee/ebay/index.html", "sitemap.xml", "robots.txt", "404.html"]) {
+ok("dist holds the page, its assets, the sitemap and the 404", () => {
+  for (const p of [
+    "fee/ebay/index.html",
+    "fee/ebay/style.css",
+    "fee/ebay/tool.css",
+    "fee/ebay/fees.js",
+    "fee/ebay/app.js",
+    "fee/ebay/sitemap.xml",
+    "_headers",
+    "404.html",
+  ]) {
     readFileSync(join(DIST, p));
   }
 });
 
 const tool = read("fee/ebay/index.html");
-const home = read("index.html");
-const sitemap = read("sitemap.xml");
+const sitemap = read("fee/ebay/sitemap.xml");
 
 /* ---------- one h1 per page ---------- */
 const htmlFiles = [];
@@ -61,16 +70,22 @@ ok("every HTML file has exactly one h1", () => {
 /* ---------- indexability ---------- */
 ok("/fee/ebay is indexable and self-canonical", () => {
   assert.ok(tool.includes('<link rel="canonical" href="https://etool007.com/fee/ebay">'));
-  assert.ok(!/name="robots"[^>]*noindex/.test(tool), "tool page must not be noindex");
+  assert.equal((tool.match(/rel="canonical"/g) || []).length, 1, "exactly one canonical");
+  const robots = tool.match(/<meta name="robots" content="([^"]*)"/);
+  assert.ok(!robots || !/noindex/i.test(robots[1]), "tool page must not be noindex");
+  for (const bad of ["noarchive", "nocache", "nosnippet", "noimageindex"]) {
+    assert.ok(!tool.includes(bad), `page must not carry ${bad}`);
+  }
 });
 
-ok("/ is a noindex navigation page", () => {
-  assert.match(home, /<meta name="robots" content="noindex, follow">/);
+ok("the page does not depend on a blocking redirect or a trailing-slash duplicate", () => {
+  assert.ok(!/<meta[^>]+http-equiv="refresh"/i.test(tool), "no meta refresh");
+  assert.ok(tool.includes('href="https://etool007.com/fee/ebay"'), "canonical is the slashless URL");
 });
 
-ok("sitemap lists the tool page and not the noindex root", () => {
-  assert.ok(sitemap.includes("<loc>https://etool007.com/fee/ebay</loc>"));
-  assert.ok(!sitemap.includes("<loc>https://etool007.com/</loc>"), "root must stay out of the sitemap");
+ok("sitemap lists exactly this page, with the rates date as lastmod", () => {
+  const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, ["https://etool007.com/fee/ebay"]);
   assert.ok(sitemap.includes(`<lastmod>${CHECKED}</lastmod>`));
 });
 
@@ -80,15 +95,13 @@ ok("no template tokens survive the build", () => {
   }
 });
 
-ok("title and description are unique and within search-result length", () => {
+ok("title and description are in search-result length and name the query", () => {
   const grab = (html) => ({
     title: (html.match(/<title>(.*?)<\/title>/s) || [])[1] || "",
     desc: (html.match(/<meta name="description" content="(.*?)"/s) || [])[1] || "",
   });
   const a = grab(tool);
-  const b = grab(home);
-  assert.notEqual(a.title, b.title);
-  assert.notEqual(a.desc, b.desc);
+  assert.match(a.title.toLowerCase(), /ebay fee calculator/);
   assert.ok(a.title.length <= 70, `title is ${a.title.length} chars`);
   assert.ok(a.desc.length >= 120 && a.desc.length <= 165, `description is ${a.desc.length} chars`);
 });
@@ -238,7 +251,7 @@ ok("no sale means no fee", () => {
 });
 
 ok("every element the script touches exists in the page", () => {
-  const js = readFileSync(join(ROOT, "fee/ebay", "app.js"), "utf8");
+  const js = readFileSync(join(ROOT, "app.js"), "utf8");
   const ids = new Set([...js.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]));
   const fields = (js.match(/FIELDS = \[([^\]]+)\]/) || [])[1] || "";
   for (const name of fields.match(/"([A-Za-z]+)"/g) || []) ids.add(name.replace(/"/g, ""));

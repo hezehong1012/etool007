@@ -7,7 +7,7 @@
    node tests/serve.mjs 8099 &
    node tests/audit-ebay.mjs http://localhost:8099
 */
-import { quote, money } from "../fee/ebay/fees.js";
+import { quote, money } from "../fees.js";
 
 const base = process.argv[2] || "http://localhost:8099";
 const PORT = process.argv[3] || 9222;

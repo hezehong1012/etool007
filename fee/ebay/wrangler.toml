@@ -1,0 +1,20 @@
+name = "etool007-ebay"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# This worker owns one path, not the apex host: it serves /fee/ebay and everything under it.
+# The apex root ("/") belongs to whatever serves the navigation page, so the two can be deployed
+# independently and neither can knock the other's route out.
+routes = [
+  { pattern = "etool007.com/fee/ebay*", zone_name = "etool007.com" }
+]
+
+[assets]
+directory = "./dist"
+# The build emits dist/fee/ebay/index.html, so the route above resolves to that file.
+# /fee/ebay/ redirects to /fee/ebay, which is the canonical form in the HTML and the sitemap.
+html_handling = "drop-trailing-slash"
+not_found_handling = "404-page"
+
+# Not served by this worker (it has no route at the zone root): /robots.txt and a root sitemap.
+# Submit the sitemap that ships with the page instead: https://etool007.com/fee/ebay/sitemap.xml

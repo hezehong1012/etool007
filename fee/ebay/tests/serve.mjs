@@ -59,5 +59,5 @@ createServer(async (req, res) => {
   });
   res.end(body);
 }).listen(PORT, () => {
-  console.log(`preview at http://localhost:${PORT}/  (root noindex · /fee/ebay indexed)`);
+  console.log(`preview at http://localhost:${PORT}/fee/ebay  (this unit serves one page)`);
 });

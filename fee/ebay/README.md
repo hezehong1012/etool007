@@ -1,0 +1,79 @@
+# fee/ebay — the whole eBay fee calculator, in one directory
+
+Everything this page needs is here: markup, styles, the rate model, the browser layer, the build,
+the tests and the deploy config. Nothing outside this folder is imported, and the build writes its
+output inside this folder too (`dist/`, git-ignored).
+
+| URL | Built from | Indexed |
+| --- | --- | --- |
+| `https://etool007.com/fee/ebay` | `dist/fee/ebay/index.html` (from `index.html`) | yes — self-canonical, in `sitemap.xml` |
+| `https://etool007.com/fee/ebay/sitemap.xml` | `dist/fee/ebay/sitemap.xml` | — |
+| anything else under `/fee/ebay/` | `dist/404.html` | no |
+
+The worker's route is `etool007.com/fee/ebay*`, so this unit owns that path and nothing else. `/`
+belongs to whichever deploy serves the navigation page (`home/`), which keeps the two independently
+deployable. `/fee/ebay/` with the slash redirects to `/fee/ebay` via
+`html_handling = "drop-trailing-slash"`, and that slashless form is the canonical written in the
+HTML, the breadcrumb JSON-LD and the sitemap.
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `index.html` | page template, with `{{TOKEN}}` slots the build fills |
+| `style.css` | site design system |
+| `tool.css` | calculator components (result card, rate table, examples) |
+| `fees.js` | **the only place a rate is written down** — schedules, per-order fee, `CHECKED` |
+| `app.js` | form → result card, imports `fees.js` |
+| `build.mjs` | template + `fees.js` → `dist/`; also sitemap, 404, `_headers` |
+| `tests/check.mjs` | content, indexability and arithmetic self-check |
+| `tests/audit-ebay.mjs` | headless-browser regression over CDP |
+| `tests/serve.mjs` | local preview with the same trailing-slash behaviour as the assets binding |
+| `wrangler.toml`, `package.json` | deploy target for this directory alone |
+
+## Build and test
+
+```bash
+cd fee/ebay
+node build.mjs          # -> dist/fee/ebay/{index.html,*.css,*.js,sitemap.xml}
+node tests/check.mjs    # must print "all checks passed"
+node tests/serve.mjs 8099
+```
+
+Browser regression (headless Chrome on 9222, then the preview server):
+
+```bash
+chrome --headless=new --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-cdp &
+node tests/serve.mjs 8099 &
+node tests/audit-ebay.mjs http://localhost:8099
+```
+
+## Changing rates
+
+Change the schedules in `fees.js`, set `CHECKED` to the day you compared them with
+[eBay's fee page](https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees), then
+`node build.mjs && node tests/check.mjs`. The rate table, the four worked examples and the opening
+result card are all regenerated from that file, and `app.js` renders its rows through the same
+functions, so the static page and the interactive one cannot drift apart. The sitemap `lastmod`
+follows `CHECKED`, so a cosmetic edit never claims the rates changed.
+
+Anything the model does not cover (eBay Motors vehicles, insertion and upgrade fees, international
+and below-standard adjustments) is left to the "Other fees" field and named under "not copied" in
+the provenance block rather than guessed at.
+
+## Deploy
+
+```bash
+npm run deploy          # build + check + wrangler deploy
+```
+
+Three notes:
+
+1. The route is `etool007.com/fee/ebay*`. If the older `etool007` worker under `subDomain/addr/1`
+   still holds `etool007.com/*`, it swallows this path — narrow that route or release the hostname
+   before deploying.
+2. `robots.txt` and a root-level sitemap are **not** served from here, because this worker has no
+   route at the zone root. Submit `https://etool007.com/fee/ebay/sitemap.xml` directly in Bing Webmaster
+   Tools and Search Console; the page needs no `robots.txt` entry to be crawled.
+3. Drop an `.indexnow-key` file in this directory and the build also emits its verification file into
+   `dist/fee/ebay/` for IndexNow.

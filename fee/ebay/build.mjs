@@ -1,8 +1,9 @@
-/* etool007 — apex site builder
-   home/           -> /            (navigation page, noindex)
-   fee/ebay/       -> /fee/ebay    (indexable tool page)
-   Everything the page says about rates comes from fee/ebay/fees.js, so the HTML, the table and the
-   browser cannot drift apart. sitemap.xml lists only indexable pages.
+/* eBay fee calculator — builder for this directory only.
+   Source lives here; output goes to ./dist/fee/ebay/ so the deployed site maps
+   https://etool007.com/fee/ebay -> dist/fee/ebay/index.html with no other code involved.
+
+   Every rate printed on the page comes from fees.js, so the static HTML, the rate table and the
+   browser layer cannot disagree. sitemap.xml lists this page only.
 */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,10 +18,12 @@ import {
   money,
   percent,
   describeSchedule,
-} from "./fee/ebay/fees.js";
+} from "./fees.js";
 
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const DIST = join(ROOT, "dist");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DIST = join(HERE, "dist");
+const OUT = join(DIST, "fee", "ebay");
+const URL_PATH = "/fee/ebay";
 const SITE = "https://etool007.com";
 
 const esc = (s) =>
@@ -30,14 +33,9 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const ASSET_FILES = [
-  "assets/style.css",
-  "fee/ebay/tool.css",
-  "fee/ebay/fees.js",
-  "fee/ebay/app.js",
-];
+const ASSET_FILES = ["style.css", "tool.css", "fees.js", "app.js"];
 const ASSETV = createHash("sha1")
-  .update(ASSET_FILES.map((f) => readFileSync(join(ROOT, f))).join(""))
+  .update(ASSET_FILES.map((f) => readFileSync(join(HERE, f))).join(""))
   .digest("hex")
   .slice(0, 8);
 
@@ -136,9 +134,7 @@ function examplesHtml() {
 }
 
 function faqHtml() {
-  return FAQS.map(
-    (f) => `    <h3>${esc(f.q)}</h3>\n    <p>${esc(f.a)}</p>`
-  ).join("\n");
+  return FAQS.map((f) => `    <h3>${esc(f.q)}</h3>\n    <p>${esc(f.a)}</p>`).join("\n");
 }
 
 function jsonld() {
@@ -157,7 +153,7 @@ function jsonld() {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
-        { "@type": "ListItem", position: 2, name: "eBay fee calculator", item: `${SITE}/fee/ebay` },
+        { "@type": "ListItem", position: 2, name: "eBay fee calculator", item: SITE + URL_PATH },
       ],
     },
   ];
@@ -167,10 +163,10 @@ function jsonld() {
 /* ---------- build ---------- */
 
 if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
-mkdirSync(join(DIST, "fee", "ebay"), { recursive: true });
+mkdirSync(OUT, { recursive: true });
 
 const q = quote(DEFAULTS);
-let tool = readFileSync(join(ROOT, "fee", "ebay", "index.html"), "utf8");
+let tool = readFileSync(join(HERE, "index.html"), "utf8");
 tool = token(tool, "ASSETV", ASSETV);
 tool = token(tool, "CHECKED", CHECKED);
 tool = token(tool, "CATEGORY_OPTIONS", categoryOptions(DEFAULTS.category));
@@ -197,44 +193,27 @@ tool = token(tool, "RATE_ROWS", rateRows());
 tool = token(tool, "EXAMPLES", examplesHtml());
 tool = token(tool, "FAQ_HTML", faqHtml());
 tool = token(tool, "JSONLD", jsonld());
-writeFileSync(join(DIST, "fee", "ebay", "index.html"), tool);
+writeFileSync(join(OUT, "index.html"), tool);
 
-let home = readFileSync(join(ROOT, "home", "index.html"), "utf8");
-home = token(home, "ASSETV", ASSETV);
-writeFileSync(join(DIST, "index.html"), home);
+for (const f of ASSET_FILES) copyFileSync(join(HERE, f), join(OUT, f));
 
-/* assets */
-copyFileSync(join(ROOT, "assets", "style.css"), join(DIST, "style.css"));
-for (const f of ["tool.css", "fees.js", "app.js"]) {
-  copyFileSync(join(ROOT, "fee", "ebay", f), join(DIST, "fee", "ebay", f));
-}
-
-/* 404 — the only other noindex document */
+/* 404 for anything under /fee/ebay/ that does not exist */
 writeFileSync(
   join(DIST, "404.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found — etool007</title>
-<meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"></head>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="${URL_PATH}/style.css"></head>
 <body><main class="wrap section narrow"><p class="eyebrow">404</p><h1>That page is not here</h1>
-<p class="lead">The calculator lives at <a href="/fee/ebay">/fee/ebay</a>.</p></main></body></html>`
+<p class="lead">The calculator is at <a href="${URL_PATH}">${URL_PATH}</a>.</p></main></body></html>`
 );
 
-/* sitemap — indexable pages only; lastmod is the date the rates were checked, not the build time */
+/* sitemap — one URL, lastmod is the day the rates were checked, not the build time */
 writeFileSync(
-  join(DIST, "sitemap.xml"),
+  join(OUT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${SITE}/fee/ebay</loc><lastmod>${CHECKED}</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>
+  <url><loc>${SITE}${URL_PATH}</loc><lastmod>${CHECKED}</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>
 </urlset>
-`
-);
-
-writeFileSync(
-  join(DIST, "robots.txt"),
-  `User-agent: *
-Allow: /
-
-Sitemap: ${SITE}/sitemap.xml
 `
 );
 
@@ -245,21 +224,24 @@ writeFileSync(
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
 
-/style.css
+${URL_PATH}/style.css
   Cache-Control: public, max-age=3600
 
-/fee/ebay/*
+${URL_PATH}/tool.css
+  Cache-Control: public, max-age=3600
+
+${URL_PATH}/*.js
   Cache-Control: public, max-age=3600
 `
 );
 
-/* IndexNow key, if this deployment has one at the repo root */
-if (existsSync(join(ROOT, ".indexnow-key"))) {
-  const key = readFileSync(join(ROOT, ".indexnow-key"), "utf8").trim();
-  if (key) writeFileSync(join(DIST, `${key}.txt`), key);
+/* IndexNow key file, if a key has been dropped next to this build */
+if (existsSync(join(HERE, ".indexnow-key"))) {
+  const key = readFileSync(join(HERE, ".indexnow-key"), "utf8").trim();
+  if (key) writeFileSync(join(OUT, `${key}.txt`), key);
 }
 
 console.log(`build ok — asset v${ASSETV}, rates checked ${CHECKED}`);
-console.log(`  indexed   /fee/ebay`);
-console.log(`  noindex   /  (navigation page)`);
+console.log(`  page      ${URL_PATH}  ← dist/fee/ebay/index.html`);
+console.log(`  sitemap   ${URL_PATH}/sitemap.xml`);
 console.log(`  example   ${EXAMPLES[1].title} → fees ${money(quote(EXAMPLES[1].input).totalFees)}`);
