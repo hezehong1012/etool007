@@ -268,6 +268,18 @@ writeFileSync(
 <p class="lead">The calculator is at <a href="${URL_PATH}">${URL_PATH}</a>.</p></main></body></html>`
 );
 
+/* robots.txt — the host serves one indexable page, so the rules are deliberately plain.
+   It ships at the tool path because that is the only prefix this worker route owns; the apex
+   /robots.txt is redirected here by a zone rule, and Google follows that redirect. */
+writeFileSync(
+  join(OUT, "robots.txt"),
+  `User-agent: *
+Allow: /
+
+Sitemap: ${SITE}${URL_PATH}/sitemap.xml
+`
+);
+
 /* sitemap — one URL, lastmod is the day the rates were checked, not the build time */
 writeFileSync(
   join(OUT, "sitemap.xml"),
