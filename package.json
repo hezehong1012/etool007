@@ -1,0 +1,14 @@
+{
+  "name": "etool007-apex",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "etool007 apex site: navigation page at / and the eBay fee calculator at /fee/ebay",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/check.mjs",
+    "audit": "node tests/audit-ebay.mjs",
+    "dev": "node build.mjs && node tests/serve.mjs 8099",
+    "deploy": "node build.mjs && node tests/check.mjs && wrangler deploy"
+  }
+}

@@ -1,0 +1,94 @@
+/* eBay fee calculator — page components layered on /style.css */
+
+/* ---------- breadcrumb ---------- */.crumb { padding: 18px 0 0; }
+.crumb ol {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  list-style: none; margin: 0; padding: 0;
+  font-size: .82rem; color: var(--muted);
+}
+.crumb li + li::before { content: "/"; margin-right: 8px; color: var(--line-strong); }
+.crumb a { color: var(--muted); }
+
+/* label over value, so the checked date never breaks away from its label */
+.facts { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 26px; }
+.facts > div { display: flex; flex-direction: column; gap: 3px; }
+.facts .k { font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.facts .v { font-family: var(--mono); font-size: .84rem; color: var(--ink); }
+
+/* ---------- calculator layout ---------- */
+.quote {
+  display: grid; gap: 20px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 350px);
+}
+.panel {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); padding: 18px;
+}
+.panel-head {
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 14px;
+}
+.field-grid { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+.field.wide { grid-column: 1 / -1; }
+.field input, .field select {
+  font: 14px/1 var(--mono); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line-strong); border-radius: 6px; padding: 9px 10px; min-width: 0; width: 100%;
+}
+.field select { font-family: var(--sans); }
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.field .hint { font-size: .74rem; color: var(--muted); }
+.check { display: flex; gap: 9px; align-items: flex-start; margin-top: 14px; font-size: .86rem; color: var(--ink-2); }
+.check input { margin-top: 3px; }
+.check .hint { display: block; font-size: .76rem; color: var(--muted); }
+
+.fill-hint { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.fill-hint .panel-head { margin-bottom: 8px; }
+.fill-hint ul { margin: 0; padding-left: 1.15em; font-size: .84rem; color: var(--ink-2); }
+.fill-hint li { margin: .28em 0; }
+
+/* ---------- result card ---------- */
+.result-card {
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: var(--radius); background: var(--panel); padding: 18px;
+}
+.result-label { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.big {
+  font-family: var(--mono); font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem); font-weight: 600;
+  letter-spacing: -.02em; margin: 6px 0 2px; color: var(--ink);
+}
+.big.neg { color: var(--warn); }
+.result-sub { font-size: .82rem; color: var(--muted); margin-bottom: 14px; }
+.rows { display: grid; gap: 0; }
+.row {
+  display: flex; justify-content: space-between; gap: 14px; align-items: baseline;
+  padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .87rem; color: var(--ink-2);
+}
+.row:last-child { border-bottom: 0; }
+.row b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.row.sum { border-top: 1px solid var(--line-strong); border-bottom: 0; margin-top: 6px; padding-top: 10px; color: var(--ink); font-weight: 600; }
+.row .why { display: block; font-size: .74rem; color: var(--muted); font-weight: 400; }
+
+/* ---------- rate table ---------- */
+table.rates td:first-child { width: 34%; }
+table.rates .sched { font-family: var(--mono); font-size: .82rem; }
+table.rates .sched span { display: block; }
+table.rates .sched span + span { margin-top: 2px; }
+table.rates .none { color: var(--muted); font-size: .8rem; }
+
+/* ---------- examples ---------- */
+.example-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.example {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 14px 16px;
+  font-size: .87rem;
+}
+.example h3 { margin: 0 0 6px; font-size: .95rem; }
+.example .line { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); }
+.example .total { font-family: var(--mono); font-weight: 600; margin-top: 6px; }
+
+@media (max-width: 900px) {
+  .quote { grid-template-columns: 1fr; }
+}

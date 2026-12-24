@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eBay Fee Calculator 2026 — Fees, Net Profit and Break-Even</title>
+<meta name="description" content="eBay final value fee by category, the per-order fee, ad fees, what you keep and the break-even price. US 2026 rates, checked 24 Dec 2026.">
+<link rel="canonical" href="https://etool007.com/fee/ebay">
+<meta name="theme-color" content="#0b6b5f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="etool007">
+<meta property="og:title" content="eBay Fee Calculator 2026 — Fees, Net Profit and Break-Even">
+<meta property="og:description" content="Final value fee by category, the per-order fee, ad fees, net profit and the break-even price. US rates with the source and the date they were checked.">
+<meta property="og:url" content="https://etool007.com/fee/ebay">
+<link rel="stylesheet" href="/style.css?v={{ASSETV}}">
+<link rel="stylesheet" href="/fee/ebay/tool.css?v={{ASSETV}}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b6b5f'/><text x='16' y='22' font-family='monospace' font-size='15' fill='white' text-anchor='middle'>e7</text></svg>">
+{{JSONLD}}
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/"><span class="mark">e7</span><span class="name">etool007</span></a>
+    <nav class="nav"><a href="/fee/ebay" aria-current="page">eBay fees</a></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/fee/ebay" aria-current="page">eBay fee calculator</a></li>
+      </ol>
+    </nav>
+  </div>
+
+  <section class="wrap hero">
+    <p class="eyebrow">Seller fees · United States</p>
+    <h1>eBay Fee Calculator</h1>
+    <p class="lead">Put in one sale and see the three numbers that decide whether it was worth doing: the final value fee eBay keeps, what you actually receive, and the price at which the sale stops losing money.</p>
+    <div class="facts">
+      <div><span class="k">Rates checked</span><span class="v">{{CHECKED}}</span></div>
+      <div><span class="k">Source</span><span class="v"><a href="https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees">eBay seller fees</a></span></div>
+      <div><span class="k">Scope</span><span class="v">eBay.com (US), one item per sale</span></div>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="quote">
+      <form class="panel" id="quote-form" autocomplete="off">
+        <p class="panel-head">The sale</p>
+        <div class="field-grid">
+          <label class="field wide">Category
+            <select id="category" name="category">{{CATEGORY_OPTIONS}}</select>
+          </label>
+          <label class="field">Item price ($)
+            <input id="item" name="item" type="number" min="0" step="0.01" value="{{V_ITEM}}" inputmode="decimal">
+          </label>
+          <label class="field">Buyer-paid shipping ($)
+            <input id="ship" name="ship" type="number" min="0" step="0.01" value="{{V_SHIP}}" inputmode="decimal">
+            <span class="hint">free shipping means 0 here</span>
+          </label>
+          <label class="field">Sales tax collected ($)
+            <input id="tax" name="tax" type="number" min="0" step="0.01" value="{{V_TAX}}" inputmode="decimal">
+            <span class="hint">eBay remits it, but charges fees on it</span>
+          </label>
+          <label class="field">Your item cost ($)
+            <input id="cost" name="cost" type="number" min="0" step="0.01" value="{{V_COST}}" inputmode="decimal">
+          </label>
+          <label class="field">Your shipping label ($)
+            <input id="myShip" name="myShip" type="number" min="0" step="0.01" value="{{V_MY_SHIP}}" inputmode="decimal">
+          </label>
+          <label class="field">Promoted Listings rate (%)
+            <input id="adRate" name="adRate" type="number" min="0" step="0.1" value="{{V_AD}}" inputmode="decimal">
+            <span class="hint">leave 0 if the sale came in organically</span>
+          </label>
+          <label class="field">Other fees ($)
+            <input id="other" name="other" type="number" min="0" step="0.01" value="{{V_OTHER}}" inputmode="decimal">
+            <span class="hint">anything you are charged per sale</span>
+          </label>
+        </div>
+        <label class="check">
+          <input id="store" name="store" type="checkbox">
+          <span>I have an eBay Store subscription
+            <span class="hint" id="store-hint">Uses the Store row of the fee schedule where eBay publishes one.</span>
+          </span>
+        </label>
+        <div class="fill-hint">
+          <p class="panel-head">Filling it in</p>
+          <ul>
+            <li>Item price is what the buyer pays for the item, before shipping.</li>
+            <li>Buyer-paid shipping only — your own label cost has its own field.</li>
+            <li>Sales tax only if eBay collected it on this order: it raises the fee, it does not raise what you keep.</li>
+          </ul>
+        </div>
+      </form>
+
+      <div>
+        <div class="result-card">
+          <div class="result-label">Net profit on this sale</div>
+          <div class="big{{NET_CLASS}}" id="net">{{NET}}</div>
+          <div class="result-sub" id="net-sub">{{NET_SUB}}</div>
+          <div class="rows" id="result-rows">
+{{RESULT_ROWS}}
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <p class="panel-head">Break-even</p>
+          <div class="rows">
+            <div class="row">
+              <span>Item price where this sale breaks even
+                <span class="why">every other field held as entered</span>
+              </span>
+              <b id="breakeven">{{BREAKEVEN}}</b>
+            </div>
+            <div class="row">
+              <span>Store subscription needs
+                <span class="why">sales per month to pay for itself</span>
+              </span>
+              <b id="store-cover">—</b>
+            </div>
+          </div>
+          <label class="field" style="margin-top:12px">Store subscription, per month ($)
+            <input id="monthly" name="monthly" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+            <span class="hint">optional: enter what you pay to see the sales needed to cover it</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section prose">
+    <div class="section-head"><h2>What eBay charges on a sale in 2026</h2></div>
+    <p>The final value fee is one percentage of the <em>total amount of the sale</em>, which on eBay means the item price, the shipping the buyer pays, the sales tax, and any other applicable fees. A per-order fee sits on top of it. The percentage depends on the category, and some categories switch to a lower rate entirely once the sale passes a threshold.</p>
+    <div class="result-shell">
+      <div class="table-scroll">
+        <table class="data rates">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Without a Store</th>
+              <th>With a Store subscription</th>
+            </tr>
+          </thead>
+          <tbody>
+{{RATE_ROWS}}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot">
+        Per-order fee: $0.30 when the total sale is $10.00 or less, $0.40 when it is over. Bands are
+        calculated per item. Rates as published by eBay on {{CHECKED}} — check the
+        <a href="https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees">seller-fee page</a>
+        before you rely on them.
+      </div>
+    </div>
+
+    <div class="note">
+      <b>Sales tax is the trap.</b> eBay charges the final value fee on the tax it collects, then remits
+      that tax to the authority. The tax never becomes your money, but the fee on it does come out of
+      your proceeds. This calculator handles that the same way: fees are computed on price + shipping +
+      tax, while what you keep is price + shipping − fees.
+    </div>
+  </section>
+
+  <section class="wrap section prose">
+    <div class="section-head"><h2>Worked examples</h2></div>
+    <p>Three sales, no Store subscription, no ad rate, nothing else entered — so the arithmetic is visible.</p>
+    <div class="example-grid">
+{{EXAMPLES}}
+    </div>
+  </section>
+
+  <section class="wrap section prose">
+    <div class="section-head"><h2>How the fee is worked out</h2></div>
+    <p>Two shapes appear in the schedule, and they behave differently:</p>
+    <ul>
+      <li><b>Band by band.</b> Most categories charge 13.6% on the first $7,500 of an item and 2.35% on the part above $7,500. A $12,000 sale is therefore $7,500 × 13.6% plus $4,500 × 2.35%, not 13.6% of $12,000.</li>
+      <li><b>One rate for the whole amount.</b> Jewelry is 15% when the total is $5,000 or less and 9% when it is over. The 9% applies to the entire sale, so crossing $5,000 can cut the fee in absolute terms.</li>
+    </ul>
+    <p>The per-order fee is per order, not per item. The percentage bands are calculated per item, so a multi-quantity order is not the same as one large item — this page assumes one item per sale.</p>
+
+    <h2>Frequently asked</h2>
+{{FAQ_HTML}}
+  </section>
+
+  <section class="wrap">
+    <div class="prov">
+      <h3>Where these numbers come from</h3>
+      <dl>
+        <dt>source</dt>
+        <dd><a href="https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees">ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees</a></dd>
+        <dt>checked</dt>
+        <dd>{{CHECKED}}</dd>
+        <dt>copied</dt>
+        <dd>final value fee bands per category, Store rows, $10 per-order threshold, $0.30 / $0.40 amounts</dd>
+        <dt>not copied</dt>
+        <dd>eBay Motors vehicle fees, insertion and upgrade fees beyond the free allowance, international and below-standard adjustments, managed-payments rates — enter those in “Other fees” if they apply to you</dd>
+        <dt>scope</dt>
+        <dd>eBay.com, US dollars, one item per sale</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>etool007</h4>
+        <p>Tools that show the number and the source behind it, so a result can be checked rather than trusted.</p>
+      </div>
+      <div>
+        <h4>Tools</h4>
+        <ul>
+          <li><a href="/fee/ebay">eBay fee calculator</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>This page</h4>
+        <ul>
+          <li><a href="https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees">eBay fee schedule</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>rates checked {{CHECKED}}</span>
+      <span>© 2026 etool007</span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/fee/ebay/app.js?v={{ASSETV}}"></script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+/* Content, indexability and arithmetic checks.
+   node tests/check.mjs   — must print "all checks passed" and exit 0.
+*/
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import {
+  CATEGORIES,
+  CHECKED,
+  quote,
+  scheduleFee,
+  perOrderFee,
+  breakEvenItemPrice,
+  salesToCoverSubscription,
+  getCategory,
+} from "../fee/ebay/fees.js";
+
+const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const DIST = join(ROOT, "dist");
+const read = (p) => readFileSync(join(DIST, p), "utf8");
+
+let checks = 0;
+const ok = (name, fn) => {
+  fn();
+  checks++;
+  console.log("  ok " + name);
+};
+const near = (a, b, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) < eps, `expected ${b}, got ${a}`);
+
+/* ---------- files exist ---------- */
+ok("dist has the two pages", () => {
+  for (const p of ["index.html", "fee/ebay/index.html", "sitemap.xml", "robots.txt", "404.html"]) {
+    readFileSync(join(DIST, p));
+  }
+});
+
+const tool = read("fee/ebay/index.html");
+const home = read("index.html");
+const sitemap = read("sitemap.xml");
+
+/* ---------- one h1 per page ---------- */
+const htmlFiles = [];
+(function walk(dir) {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) walk(p);
+    else if (f.endsWith(".html")) htmlFiles.push(p);
+  }
+})(DIST);
+
+ok("every HTML file has exactly one h1", () => {
+  for (const f of htmlFiles) {
+    const src = readFileSync(f, "utf8");
+    const n = (src.match(/<h1[\s>]/g) || []).length;
+    assert.equal(n, 1, `${f.replace(DIST, "")} has ${n} h1 tags`);
+  }
+});
+
+/* ---------- indexability ---------- */
+ok("/fee/ebay is indexable and self-canonical", () => {
+  assert.ok(tool.includes('<link rel="canonical" href="https://etool007.com/fee/ebay">'));
+  assert.ok(!/name="robots"[^>]*noindex/.test(tool), "tool page must not be noindex");
+});
+
+ok("/ is a noindex navigation page", () => {
+  assert.match(home, /<meta name="robots" content="noindex, follow">/);
+});
+
+ok("sitemap lists the tool page and not the noindex root", () => {
+  assert.ok(sitemap.includes("<loc>https://etool007.com/fee/ebay</loc>"));
+  assert.ok(!sitemap.includes("<loc>https://etool007.com/</loc>"), "root must stay out of the sitemap");
+  assert.ok(sitemap.includes(`<lastmod>${CHECKED}</lastmod>`));
+});
+
+ok("no template tokens survive the build", () => {
+  for (const f of htmlFiles) {
+    assert.ok(!readFileSync(f, "utf8").includes("{{"), `${f} still has {{ }}`);
+  }
+});
+
+ok("title and description are unique and within search-result length", () => {
+  const grab = (html) => ({
+    title: (html.match(/<title>(.*?)<\/title>/s) || [])[1] || "",
+    desc: (html.match(/<meta name="description" content="(.*?)"/s) || [])[1] || "",
+  });
+  const a = grab(tool);
+  const b = grab(home);
+  assert.notEqual(a.title, b.title);
+  assert.notEqual(a.desc, b.desc);
+  assert.ok(a.title.length <= 70, `title is ${a.title.length} chars`);
+  assert.ok(a.desc.length >= 120 && a.desc.length <= 165, `description is ${a.desc.length} chars`);
+});
+
+ok("the fee table covers every category in the model", () => {
+  const rows = (tool.match(/<tr><td>/g) || []).length;
+  assert.equal(rows, CATEGORIES.length);
+  for (const c of CATEGORIES) {
+    assert.ok(tool.includes(c.label.replace(/&/g, "&amp;")), `missing row: ${c.label}`);
+  }
+});
+
+ok("FAQ markup and FAQPage JSON-LD say the same thing", () => {
+  const blocks = [...tool.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+  assert.equal(blocks.length, 1);
+  const data = JSON.parse(blocks[0][1]);
+  const faq = data.find((d) => d["@type"] === "FAQPage");
+  assert.ok(faq && faq.mainEntity.length >= 4);
+  for (const item of faq.mainEntity) {
+    const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    assert.ok(tool.includes(item.name.replace(/&/g, "&amp;")), `question not visible: ${item.name}`);
+    const answer = item.acceptedAnswer.text;
+    const visible = answer.replace(/"/g, "&quot;");
+    assert.ok(tool.includes(visible) || tool.includes(answer), `answer not visible: ${answer.slice(0, 40)}…`);
+    void escape;
+  }
+});
+
+ok("breadcrumb JSON-LD points at the canonical URLs", () => {
+  const data = JSON.parse(tool.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const crumbs = data.find((d) => d["@type"] === "BreadcrumbList").itemListElement;
+  assert.deepEqual(
+    crumbs.map((c) => c.item),
+    ["https://etool007.com/", "https://etool007.com/fee/ebay"]
+  );
+});
+
+ok("the page states the rates-checked date and links the source", () => {
+  assert.ok(tool.includes(CHECKED));
+  assert.ok(tool.includes("https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees"));
+});
+
+/* ---------- arithmetic, against the published schedule ---------- */
+ok("most categories: 13.6% then 2.35% above $7,500", () => {
+  const most = getCategory("most");
+  near(scheduleFee(1200, most.noStore), 163.2);
+  near(scheduleFee(7500, most.noStore), 1020);
+  near(scheduleFee(12000, most.noStore), 1020 + 4500 * 0.0235);
+});
+
+ok("per-order fee is $0.30 at $10 or less, $0.40 above", () => {
+  const most = getCategory("most");
+  assert.equal(perOrderFee(10, most), 0.3);
+  assert.equal(perOrderFee(10.01, most), 0.4);
+  assert.equal(perOrderFee(1200, most), 0.4);
+});
+
+ok("sneakers over $150: 8% and no per-order fee", () => {
+  const q = quote({ category: "sneakers", item: 180 });
+  near(q.fvf, 14.4);
+  assert.equal(q.perOrder, 0);
+  near(q.proceeds, 165.6);
+});
+
+ok("jewelry steps: 15% at $5,000 or less, 9% above", () => {
+  const jewelry = getCategory("jewelry");
+  near(scheduleFee(5000, jewelry.noStore), 750);
+  near(scheduleFee(6000, jewelry.noStore), 540);
+  const q = quote({ category: "jewelry", item: 6000 });
+  near(q.totalFees, 540.4);
+});
+
+ok("books: 15.3% up to $7,500", () => {
+  near(quote({ category: "books", item: 100 }).fvf, 15.3);
+});
+
+ok("watches: 15% to $1,000, 6.5% to $7,500, 3% above", () => {
+  const w = getCategory("watches");
+  near(scheduleFee(1000, w.noStore), 150);
+  near(scheduleFee(2000, w.noStore), 150 + 1000 * 0.065);
+  near(scheduleFee(10000, w.noStore), 150 + 6500 * 0.065 + 2500 * 0.03);
+});
+
+ok("a Store subscription switches to the Store band", () => {
+  near(quote({ category: "most", item: 1200, store: true }).fvf, 1200 * 0.127);
+  near(quote({ category: "most", item: 3000, store: true }).fvf, 2500 * 0.127 + 500 * 0.0235);
+  near(quote({ category: "electronics", item: 1000, store: true }).fvf, 93.5);
+  near(quote({ category: "electronics", item: 1000, store: false }).fvf, 136);
+});
+
+ok("the Store toggle is ignored where eBay publishes one schedule", () => {
+  const a = quote({ category: "sneakers", item: 400, store: false });
+  const b = quote({ category: "sneakers", item: 400, store: true });
+  near(a.totalFees, b.totalFees);
+});
+
+ok("fees are charged on tax, but the tax is not kept", () => {
+  const q = quote({ item: 100, tax: 8 });
+  near(q.feeBase, 108);
+  near(q.fvf, 108 * 0.136);
+  near(q.proceeds, 100 - (108 * 0.136 + 0.4));
+});
+
+ok("$1,200 sale nets $1,036.40 with no costs entered", () => {
+  const q = quote({ item: 1200 });
+  near(q.totalFees, 163.6);
+  near(q.proceeds, 1036.4);
+});
+
+ok("net profit subtracts item cost and the seller's own shipping", () => {
+  const q = quote({ item: 100, ship: 10, cost: 40, myShip: 8 });
+  near(q.profit, 110 - (110 * 0.136 + 0.4) - 48);
+});
+
+ok("an ad rate is charged on the fee base", () => {
+  const q = quote({ item: 100, adRate: 5 });
+  near(q.ad, 5);
+});
+
+ok("break-even price is the point where profit turns positive", () => {
+  const input = { category: "most", cost: 18, myShip: 5.2 };
+  const p = breakEvenItemPrice(input);
+  assert.ok(p > 0 && p < 100, `break-even came out at ${p}`);
+  near(quote({ ...input, item: p }).profit, 0, 0.001);
+  assert.ok(quote({ ...input, item: p - 0.5 }).profit < 0);
+  assert.ok(quote({ ...input, item: p + 0.5 }).profit > 0);
+});
+
+ok("every category has a reachable break-even price", () => {
+  for (const c of CATEGORIES) {
+    const input = { category: c.id, cost: 25, myShip: 4 };
+    const p = breakEvenItemPrice(input);
+    assert.ok(p !== null && p > 25, `${c.label} break-even came out at ${p}`);
+    near(quote({ ...input, item: p }).profit, 0, 0.001);
+  }
+});
+
+ok("subscription cover is rounded up and undefined on a loss", () => {
+  assert.equal(salesToCoverSubscription(21.95, 4.39), 5);
+  assert.equal(salesToCoverSubscription(0, 4.39), 0);
+  assert.equal(salesToCoverSubscription(21.95, -1), null);
+});
+
+ok("no sale means no fee", () => {
+  near(scheduleFee(0, getCategory("most").noStore), 0);
+  near(quote({}).totalFees, 0);
+});
+
+ok("every element the script touches exists in the page", () => {
+  const js = readFileSync(join(ROOT, "fee/ebay", "app.js"), "utf8");
+  const ids = new Set([...js.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]));
+  const fields = (js.match(/FIELDS = \[([^\]]+)\]/) || [])[1] || "";
+  for (const name of fields.match(/"([A-Za-z]+)"/g) || []) ids.add(name.replace(/"/g, ""));
+  for (const id of ids) assert.ok(tool.includes(`id="${id}"`), `app.js expects #${id}, page has none`);
+});
+
+ok("the category select lists every category once", () => {
+  const options = (tool.match(/<option value="/g) || []).length;
+  assert.equal(options, CATEGORIES.length);
+});
+
+ok("the form opens with the same defaults the build rendered", () => {
+  const value = (id) => (tool.match(new RegExp(`id="${id}"[^>]*value="([^"]*)"`)) || [])[1];
+  const q = quote({ item: Number(value("item")), ship: Number(value("ship")), cost: Number(value("cost")), myShip: Number(value("myShip")) });
+  assert.ok(tool.includes(`>${q.profit < 0 ? "-" : ""}$${Math.abs(q.profit).toFixed(2)}<`), "bold net figure does not match the inputs");
+});
+
+console.log(`\nall checks passed — ${checks} groups, rates checked ${CHECKED}`);
