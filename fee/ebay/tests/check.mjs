@@ -12,9 +12,12 @@ import {
   scheduleFee,
   perOrderFee,
   breakEvenItemPrice,
+  priceForProfit,
+  priceForMargin,
   salesToCoverSubscription,
   getCategory,
 } from "../fees.js";
+import { US } from "../rates/us.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -282,8 +285,51 @@ ok("an ad rate is charged on the fee base", () => {
   near(q.ad, 5);
 });
 
-ok("break-even price is the point where profit turns positive", () => {
-  const input = { category: "most", cost: 18, myShip: 5.2 };
+ok("on eBay.com every fee is a platform fee, so the layers add up to the total", () => {
+  const q = quote({ item: 1200, ship: 20, other: 3 });
+  near(q.layers.compliance, 0);
+  near(q.layers.tax, 0);
+  near(q.layers.payment, 0);
+  near(q.layers.platform + q.layers.other, q.totalFees);
+});
+
+ok("a market with a regulatory fee and VAT on fees adds both layers, in that order", () => {
+  const m = {
+    ...US,
+    regulatory: { rate: 0.0035, label: "Regulatory operating fee" },
+    vatOnFees: 0.2,
+  };
+  const q = quote({ item: 1000 }, m);
+  near(q.layers.compliance, 3.5);
+  near(q.layers.tax, (q.layers.platform + q.layers.compliance) * 0.2);
+  near(q.totalFees, q.layers.platform + q.layers.compliance + q.layers.tax + q.layers.other);
+});
+
+ok("a payment layer is charged on the sale, and only on a sale", () => {
+  const m = { ...US };
+  near(quote({ item: 500, payRate: 3.49, payFixed: 0.49 }, m).layers.payment, 500 * 0.0349 + 0.49);
+  near(quote({ item: 0, payRate: 3.49, payFixed: 0.49 }, m).layers.payment, 0);
+});
+
+ok("a target profit solves back to that profit", () => {
+  const input = { ship: 6.5, cost: 18, myShip: 5.2 };
+  const p = priceForProfit(input, 40);
+  near(quote({ ...input, item: p }).profit, 40, 0.01);
+});
+
+ok("a target margin solves back to that margin", () => {
+  const input = { ship: 6.5, cost: 18, myShip: 5.2 };
+  const p = priceForMargin(input, 25);
+  near(quote({ ...input, item: p }).margin, 0.25, 1e-4);
+});
+
+ok("a margin the fee structure makes impossible is reported as no answer", () => {
+  /* The top band is 2.35%, so margin can approach 97.65% but never 99%. */
+  assert.equal(priceForMargin({ item: 0, cost: 0 }, 99), null);
+  assert.ok(priceForMargin({ item: 0, cost: 0 }, 90) > 0);
+});
+
+ok("break-even price is the point where profit turns positive", () => {  const input = { category: "most", cost: 18, myShip: 5.2 };
   const p = breakEvenItemPrice(input);
   assert.ok(p > 0 && p < 100, `break-even came out at ${p}`);
   near(quote({ ...input, item: p }).profit, 0, 0.001);
@@ -309,6 +355,23 @@ ok("subscription cover is rounded up and undefined on a loss", () => {
 ok("no sale means no fee", () => {
   near(scheduleFee(0, getCategory("most").noStore), 0);
   near(quote({}).totalFees, 0);
+});
+
+ok("every market file ships next to the engine", () => {
+  for (const f of ["rates/builders.js", "rates/us.js"]) {
+    assert.ok(existsSync(join(DIST, URL_PATH, f)), `${f} is not in dist`);
+  }
+});
+
+ok("the ad slots sit below the calculator and stay out of its way", () => {
+  const html = read(`${URL_PATH}/index.html`);
+  const slots = [...html.matchAll(/class="ad-slot"[^>]*data-slot="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(slots, ["after-rates", "after-examples", "after-faq"]);
+  assert.ok(html.indexOf('class="ad-slot"') > html.indexOf('id="quote-form"'), "a slot sits above the form");
+  /* Empty slots are display:none, so the reserved heights must not apply to an empty block. */
+  const css = read(`${URL_PATH}/tool.css`);
+  assert.match(css, /\.ad-slot\s*\{\s*display:\s*none/);
+  assert.match(css, /\.ad-slot:not\(:empty\)/);
 });
 
 ok("every element the script touches exists in the page", () => {

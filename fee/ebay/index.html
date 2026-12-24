@@ -132,12 +132,32 @@
               <b id="breakeven">{{BREAKEVEN}}</b>
             </div>
             <div class="row">
+              <span>Price for a target profit
+                <span class="why">what you must list at for the profit figure you type below</span>
+              </span>
+              <b id="target-profit-price">{{TARGET_PROFIT_PRICE}}</b>
+            </div>
+            <div class="row">
+              <span>Price for a target margin
+                <span class="why">profit as a share of what the buyer pays, not of your cost</span>
+              </span>
+              <b id="target-margin-price">{{TARGET_MARGIN_PRICE}}</b>
+            </div>
+            <div class="row">
               <span>Store subscription needs
                 <span class="why">sales per month to pay for itself</span>
               </span>
               <b id="store-cover">—</b>
             </div>
           </div>
+          <label class="field" style="margin-top:12px">Target profit ($)
+            <input id="targetProfit" name="targetProfit" type="number" min="0" step="0.01" value="{{V_TPROFIT}}" inputmode="decimal">
+            <span class="hint">profit left after eBay's fees, your costs and your shipping</span>
+          </label>
+          <label class="field">Target margin (%)
+            <input id="targetMargin" name="targetMargin" type="number" min="0" max="99" step="0.5" value="{{V_TMARGIN}}" inputmode="decimal">
+            <span class="hint">a high target can be out of reach at any price; the row says so</span>
+          </label>
           <label class="field" style="margin-top:12px">Store subscription, per month ($)
             <input id="monthly" name="monthly" type="number" min="0" step="0.01" value="0" inputmode="decimal">
             <span class="hint">optional: enter what you pay to see the sales needed to cover it</span>
@@ -179,6 +199,9 @@
       your proceeds. This calculator handles that the same way: fees are computed on price + shipping +
       tax, while what you keep is price + shipping − fees.
     </div>
+    <!-- Ad slot. Collapsed while empty, so it costs no space and shifts nothing today; when an
+         ad is dropped in, the height below is reserved and the page does not jump. -->
+    <div class="ad-slot" data-slot="after-rates" data-sizes="970x90 728x90 320x100"></div>
   </section>
 
   <section class="wrap section prose">
@@ -187,6 +210,7 @@
     <div class="example-grid">
 {{EXAMPLES}}
     </div>
+    <div class="ad-slot" data-slot="after-examples" data-sizes="336x280 300x250"></div>
   </section>
 
   <section class="wrap section prose">
@@ -204,6 +228,7 @@
 
     <h2>Frequently asked</h2>
 {{FAQ_HTML}}
+    <div class="ad-slot" data-slot="after-faq" data-sizes="970x250 728x90 320x100"></div>
   </section>
 
   <section class="wrap">

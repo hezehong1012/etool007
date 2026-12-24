@@ -89,6 +89,28 @@ table.rates .none { color: var(--muted); font-size: .8rem; }
 .example .line { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); }
 .example .total { font-family: var(--mono); font-weight: 600; margin-top: 6px; }
 
+/* ---------- ad slots ----------
+   Three reserved positions, all below the calculator and inside the reading flow. Empty slots are
+   display:none, so nothing is held open today and no gap appears; once a unit is inserted the
+   min-height reserves the space it will occupy, so filling a slot cannot shift the page.
+   Rules: nothing above the result card, nothing between the form and its numbers, at most three. */
+.ad-slot { display: none; }
+
+.ad-slot:not(:empty) {
+  display: block;
+  margin: 32px auto;
+  max-width: 970px;
+  min-height: 90px;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .ad-slot:not(:empty) { min-height: 100px; margin: 24px auto; }
+}
+
+/* A slot that carries a square unit reserves a square, not a leaderboard. */
+.ad-slot[data-sizes*="300x250"]:not(:empty) { min-height: 250px; max-width: 336px; }
+
 @media (max-width: 900px) {
   .quote { grid-template-columns: 1fr; }
 }

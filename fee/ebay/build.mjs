@@ -5,16 +5,27 @@
    Every rate printed on the page comes from fees.js, so the static HTML, the rate table and the
    browser layer cannot disagree. sitemap.xml lists this page only.
 */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, copyFileSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  existsSync,
+  copyFileSync,
+  readdirSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
   CATEGORIES,
   CHECKED,
+  market,
   quote,
   resultRows,
   breakEvenItemPrice,
+  priceForProfit,
+  priceForMargin,
   money,
   percent,
   describeSchedule,
@@ -33,7 +44,14 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const ASSET_FILES = ["style.css", "tool.css", "fees.js", "app.js"];
+/* Rates are data files shipped next to the engine: every market listed in ./rates is copied, so
+   adding a market is a data change and the browser import graph keeps working. */
+const RATE_FILES = readdirSync(join(HERE, "rates"))
+  .filter((f) => f.endsWith(".js"))
+  .sort()
+  .map((f) => `rates/${f}`);
+
+const ASSET_FILES = ["style.css", "tool.css", "fees.js", "app.js", ...RATE_FILES];
 const ASSETV = createHash("sha1")
   .update(ASSET_FILES.map((f) => readFileSync(join(HERE, f))).join(""))
   .digest("hex")
@@ -54,6 +72,8 @@ const DEFAULTS = {
   quantity: 1,
   topRated: false,
   international: false,
+  targetProfit: 25,
+  targetMargin: 20,
 };
 
 /* Examples are computed, never typed, so they cannot go stale against the schedule. */
@@ -205,13 +225,38 @@ tool = token(
 );
 tool = token(tool, "RESULT_ROWS", resultRowsHtml(q));
 tool = token(tool, "BREAKEVEN", esc(money(breakEvenItemPrice(DEFAULTS) ?? 0)));
+tool = token(tool, "V_TPROFIT", String(DEFAULTS.targetProfit));
+tool = token(tool, "V_TMARGIN", String(DEFAULTS.targetMargin));
+tool = token(
+  tool,
+  "TARGET_PROFIT_PRICE",
+  esc(
+    (() => {
+      const p = priceForProfit(DEFAULTS, DEFAULTS.targetProfit);
+      return p === null ? "not reachable" : money(p);
+    })()
+  )
+);
+tool = token(
+  tool,
+  "TARGET_MARGIN_PRICE",
+  esc(
+    (() => {
+      const p = priceForMargin(DEFAULTS, DEFAULTS.targetMargin);
+      return p === null ? "not reachable at any price" : money(p);
+    })()
+  )
+);
 tool = token(tool, "RATE_ROWS", rateRows());
 tool = token(tool, "EXAMPLES", examplesHtml());
 tool = token(tool, "FAQ_HTML", faqHtml());
 tool = token(tool, "JSONLD", jsonld());
 writeFileSync(join(OUT, "index.html"), tool);
 
-for (const f of ASSET_FILES) copyFileSync(join(HERE, f), join(OUT, f));
+for (const f of ASSET_FILES) {
+  mkdirSync(dirname(join(OUT, f)), { recursive: true });
+  copyFileSync(join(HERE, f), join(OUT, f));
+}
 
 /* 404 for anything under /fee/ebay/ that does not exist */
 writeFileSync(
@@ -247,6 +292,9 @@ ${URL_PATH}/tool.css
   Cache-Control: public, max-age=3600
 
 ${URL_PATH}/*.js
+  Cache-Control: public, max-age=3600
+
+${URL_PATH}/rates/*.js
   Cache-Control: public, max-age=3600
 `
 );

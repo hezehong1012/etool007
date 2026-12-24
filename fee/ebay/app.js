@@ -7,6 +7,8 @@ import {
   quote,
   resultRows,
   breakEvenItemPrice,
+  priceForProfit,
+  priceForMargin,
   salesToCoverSubscription,
   money,
   percent,
@@ -18,6 +20,10 @@ const rowsEl = $("result-rows");
 const netEl = $("net");
 const netSubEl = $("net-sub");
 const breakEvenEl = $("breakeven");
+const targetProfitPriceEl = $("target-profit-price");
+const targetMarginPriceEl = $("target-margin-price");
+const targetProfitEl = $("targetProfit");
+const targetMarginEl = $("targetMargin");
 const storeCoverEl = $("store-cover");
 const storeInput = $("store");
 const storeHint = $("store-hint");
@@ -89,6 +95,12 @@ function render() {
   const be = breakEvenItemPrice(input);
   breakEvenEl.textContent = be === null ? "not reachable" : money(be);
 
+  const tp = priceForProfit(input, targetProfitEl ? targetProfitEl.value : 0);
+  targetProfitPriceEl.textContent = tp === null ? "not reachable" : money(tp);
+
+  const tm = priceForMargin(input, targetMarginEl ? targetMarginEl.value : 0);
+  targetMarginPriceEl.textContent = tm === null ? "not reachable at any price" : money(tm);
+
   const cover = salesToCoverSubscription(input.monthly, q.profit);
   storeCoverEl.textContent =
     cover === 0 ? "—" : cover === null ? "never at this profit" : `${cover} / month`;
@@ -97,6 +109,14 @@ function render() {
 form.addEventListener("input", render);
 form.addEventListener("change", render);
 $("monthly").addEventListener("input", render);
+/* The reverse-solve fields sit outside the form, above it in reading order, so they need their
+   own listeners. */
+for (const el of [targetProfitEl, targetMarginEl]) {
+  if (el) {
+    el.addEventListener("input", render);
+    el.addEventListener("change", render);
+  }
+}
 
 /* Keep the select honest: it is built from the same list the page is. */
 if (categorySelect.options.length !== CATEGORIES.length) {

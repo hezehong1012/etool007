@@ -7,7 +7,7 @@
    node tests/serve.mjs 8099 &
    node tests/audit-ebay.mjs http://localhost:8099
 */
-import { quote, money } from "../fees.js";
+import { quote, money, priceForProfit, priceForMargin } from "../fees.js";
 
 const base = process.argv[2] || "http://localhost:8099";
 const PORT = process.argv[3] || 9222;
@@ -78,6 +78,8 @@ const snapshot = `(() => ({
   sub: document.querySelector('#net-sub').textContent.replace(/\\s+/g, ' ').trim(),
   rows: [...document.querySelectorAll('#result-rows .row')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim()),
   breakeven: document.querySelector('#breakeven').textContent.trim(),
+  targetProfit: document.querySelector('#target-profit-price').textContent.trim(),
+  targetMargin: document.querySelector('#target-margin-price').textContent.trim(),
   cover: document.querySelector('#store-cover').textContent.trim(),
   storeDisabled: document.querySelector('#store').disabled,
   storeChecked: document.querySelector('#store').checked,
@@ -198,6 +200,25 @@ check("three units triple the final value fee", hasRow(s, "Final value fee", mon
 check("three units still pay one per-order fee", hasRow(s, "Per-order fee", money(qt.perOrder)), s.rows.join(" | ").slice(0, 200));
 check("three units net the model's profit", s.net === money(qt.profit), `${s.net} vs ${money(qt.profit)}`);
 await run(setField("#quantity", 1));
+
+/* 8e. reverse solve: target profit and target margin both answer with a price */
+await reset();
+await run(setField("#ship", 6.5));
+await run(setField("#cost", 18));
+await run(setField("#myShip", 5.2));
+await run(setField("#targetProfit", 40));
+await run(setField("#targetMargin", 25));
+await sleep(120);
+s = await run(snapshot);
+const pProfit = priceForProfit({ ship: 6.5, cost: 18, myShip: 5.2 }, 40);
+const pMargin = priceForMargin({ ship: 6.5, cost: 18, myShip: 5.2 }, 25);
+check("target profit renders the price the model solves for", s.targetProfit === money(pProfit), `${s.targetProfit} vs ${money(pProfit)}`);
+check("target margin renders the price the model solves for", s.targetMargin === money(pMargin), `${s.targetMargin} vs ${money(pMargin)}`);
+await run(setField("#targetMargin", 30));
+await sleep(120);
+s = await run(snapshot);
+check("either target moves without the other", s.targetMargin === money(priceForMargin({ ship: 6.5, cost: 18, myShip: 5.2 }, 30)), s.targetMargin);
+await run(setField("#targetMargin", 0));
 
 /* 9. no horizontal scrolling at phone and tablet widths */
 for (const width of [360, 390, 768]) {

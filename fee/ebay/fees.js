@@ -1,155 +1,26 @@
-/* eBay fee model — US (eBay.com), rates as published on the eBay seller-fee page.
-   Source: https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees
-   Checked: 2026-12-24
+/* eBay fee model — pure calculation. No rates live in this file; they live in ./rates/<market>.js
+   so a market can be added without touching the engine.
 
-   Two schedule shapes are used, because eBay publishes two:
-     marginal — "13.6% up to $7,500, 2.35% on the portion over $7,500"
-                each tier applies only to the slice of the sale that falls in it
-     step     — "15% if the total is $5,000 or less, 9% if it is over"
-                one rate applies to the whole amount, chosen by where the total lands
-     flat     — a single rate on the whole amount
+   A sale comes back split into layers by what the money actually is:
+     platform   — eBay's commission: final value fee, per-order fee, international fee, ad fee
+     compliance — regulatory operating fee (UK, FR), charged on the sale, not on the fee
+     tax        — VAT or GST charged on eBay's own fees (UK, FR; AU quotes fees tax-inclusive)
+     payment    — anything you pay to take or move the money yourself, outside eBay
+     other      — whatever the seller typed in the one free-text bucket
+   On eBay.com the last three are zero, which is why the US page shows only the first and last.
 */
+import { US } from "./rates/us.js";
 
-export const CHECKED = "2026-12-24";
-export const SOURCE_URL =
-  "https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees";
+export const market = US;
+export const CHECKED = US.checked;
+export const SOURCE_URL = US.source;
+export const CATEGORIES = US.categories;
+export const PER_ORDER = US.perOrder;
+export const TOP_RATED = US.topRated;
+export const INTERNATIONAL = US.international;
 
-const INF = Infinity;
-
-const marginal = (...tiers) => ({ type: "marginal", tiers });
-const step = (...steps) => ({ type: "step", steps });
-const flat = (rate) => ({ type: "flat", rate });
-
-/* Without a Store subscription most categories share one schedule; a Store changes it. */
-const MOST_NO_STORE = marginal([7500, 0.136], [INF, 0.0235]);
-
-export const CATEGORIES = [
-  {
-    id: "most",
-    label: "Most categories",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.127], [INF, 0.0235]),
-  },
-  {
-    id: "electronics",
-    label: "Cameras, cell phones, most consumer electronics",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.0935], [INF, 0.0235]),
-  },
-  {
-    id: "auto",
-    label: "Most auto parts & accessories",
-    noStore: MOST_NO_STORE,
-    store: marginal([1000, 0.115], [INF, 0.0235]),
-  },
-  {
-    id: "coins",
-    label: "Coins & paper money (except bullion)",
-    noStore: MOST_NO_STORE,
-    store: marginal([4000, 0.09], [INF, 0.0235]),
-  },
-  {
-    id: "instruments",
-    label: "Most musical instruments & gear",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.1035], [INF, 0.0235]),
-  },
-  {
-    id: "dj",
-    label: "DJ & pro audio equipment",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.0935], [INF, 0.0235]),
-  },
-  {
-    id: "stamps",
-    label: "Stamps",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.097], [INF, 0.0235]),
-  },
-  {
-    id: "consoles",
-    label: "Video game consoles",
-    noStore: MOST_NO_STORE,
-    store: marginal([2500, 0.0735], [INF, 0.0235]),
-  },
-  {
-    id: "books",
-    label: "Books & magazines, movies & TV, music (except vinyl)",
-    noStore: marginal([7500, 0.153], [INF, 0.0235]),
-    store: marginal([2500, 0.153], [INF, 0.0235]),
-  },
-  {
-    id: "guitars",
-    label: "Guitars & basses",
-    noStore: marginal([7500, 0.067], [INF, 0.0235]),
-    store: marginal([2500, 0.067], [INF, 0.0235]),
-  },
-  {
-    id: "jewelry",
-    label: "Most jewelry & watches",
-    noStore: step([5000, 0.15], [INF, 0.09]),
-    store: step([5000, 0.13], [INF, 0.07]),
-  },
-  {
-    id: "watches",
-    label: "Watches, parts & accessories",
-    noStore: marginal([1000, 0.15], [7500, 0.065], [INF, 0.03]),
-    store: marginal([1000, 0.125], [5000, 0.04], [INF, 0.03]),
-  },
-  {
-    id: "sneakers",
-    label: "Sneakers over $150",
-    noStore: flat(0.08),
-    store: null,
-    noPerOrderFee: true,
-  },
-  {
-    id: "cards",
-    label: "Trading cards",
-    noStore: marginal([7500, 0.1325], [INF, 0.0235]),
-    store: null,
-  },
-  {
-    id: "bullion",
-    label: "Bullion",
-    noStore: step([7500, 0.136], [INF, 0.07]),
-    store: null,
-  },
-  {
-    id: "handbags",
-    label: "Women's bags & handbags",
-    noStore: step([2000, 0.15], [INF, 0.09]),
-    store: null,
-  },
-  {
-    id: "heavy",
-    label: "Heavy equipment",
-    noStore: marginal([15000, 0.03], [INF, 0.005]),
-    store: null,
-  },
-  {
-    id: "nft",
-    label: "NFTs",
-    noStore: flat(0.05),
-    store: null,
-  },
-];
-
-export const PER_ORDER = { low: 0.3, high: 0.4, threshold: 10 };
-
-/* Top Rated Plus: 10% off the final value fee, and only the final value fee — the per-order
-   portion is excluded. US-resident sellers only.
-   https://www.ebay.com/help/policies/selling-policies/seller-performance-policy?id=4347 */
-export const TOP_RATED = { discount: 0.1 };
-
-/* International fee for a US-registered seller: 1.65% of the total amount of the sale, charged
-   when the buyer's delivery or registered address is outside the US, unless the sale goes
-   through eBay International Shipping, which removes it.
-   https://www.ebay.com/help/selling/fees-and-credits/selling-fees?id=4822 */
-export const INTERNATIONAL = { rate: 0.0165 };
-
-export function getCategory(id) {
-  return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+export function getCategory(id, m = market) {
+  return m.categories.find((c) => c.id === id) || m.categories[0];
 }
 
 /* Final value fee for an amount, given a schedule. Nothing is charged on a zero sale. */
@@ -173,10 +44,12 @@ export function scheduleFee(amount, schedule) {
   return fee;
 }
 
-export function perOrderFee(amount, category) {
+export function perOrderFee(amount, category, m = market) {
   if (!(amount > 0)) return 0;
   if (category && category.noPerOrderFee) return 0;
-  return amount <= PER_ORDER.threshold ? PER_ORDER.low : PER_ORDER.high;
+  const rule = m.perOrder;
+  if (rule.flat) return rule.high;
+  return amount <= rule.threshold ? rule.low : rule.high;
 }
 
 /* The single rate that applies to the first dollar of this sale, for labelling. */
@@ -201,7 +74,7 @@ const num = (v) => {
 
    quantity is units of the same item in one order: the price, the shipping and the costs are
    per unit, the percentage bands are applied per unit, and the per-order fee is charged once. */
-export function quote(input = {}) {
+export function quote(input = {}, m = market) {
   const item = Math.max(0, num(input.item));
   const ship = Math.max(0, num(input.ship));
   const tax = Math.max(0, num(input.tax));
@@ -209,27 +82,36 @@ export function quote(input = {}) {
   const myShip = Math.max(0, num(input.myShip));
   const other = Math.max(0, num(input.other));
   const adRate = Math.max(0, num(input.adRate)) / 100;
+  const payRate = Math.max(0, num(input.payRate)) / 100;
+  const payFixed = Math.max(0, num(input.payFixed));
   const quantity = Math.max(1, Math.round(num(input.quantity) || 1));
   const topRated = Boolean(input.topRated);
   const international = Boolean(input.international);
-  const category = getCategory(input.category);
+  const category = getCategory(input.category, m);
   const store = Boolean(input.store) && Boolean(category.store);
   const schedule = store ? category.store : category.noStore;
 
   const unitBase = item + ship + tax;
   const feeBase = unitBase * quantity;
   const fvfFull = scheduleFee(unitBase, schedule) * quantity;
-  const fvf = topRated ? fvfFull * (1 - TOP_RATED.discount) : fvfFull;
-  const perOrder = perOrderFee(feeBase, category);
-  const intl = international ? feeBase * INTERNATIONAL.rate : 0;
+  const fvf = topRated ? fvfFull * (1 - m.topRated.discount) : fvfFull;
+  const perOrder = perOrderFee(feeBase, category, m);
+  const intl = international ? feeBase * m.international.rate : 0;
   const ad = feeBase * adRate;
-  const totalFees = fvf + perOrder + intl + ad + other;
+
+  const platform = fvf + perOrder + intl + ad;
+  const compliance = m.regulatory ? feeBase * m.regulatory.rate : 0;
+  const taxOnFees = m.vatOnFees ? (platform + compliance) * m.vatOnFees : 0;
+  const payment = feeBase * payRate + (feeBase > 0 ? payFixed : 0);
+
+  const totalFees = platform + compliance + taxOnFees + payment + other;
 
   const sellerRevenue = (item + ship) * quantity;
   const proceeds = sellerRevenue - totalFees;
   const profit = proceeds - (cost + myShip) * quantity;
 
   return {
+    market: m,
     category,
     store,
     schedule,
@@ -245,6 +127,7 @@ export function quote(input = {}) {
     perOrder,
     ad,
     other,
+    layers: { platform, compliance, tax: taxOnFees, payment, other },
     totalFees,
     proceeds,
     profit,
@@ -257,78 +140,126 @@ export function quote(input = {}) {
 /* The rows shown in the result card. Shared by the page builder and the browser so the
    server-rendered numbers and the interactive numbers can never drift apart. */
 export function resultRows(q) {
+  const m = q.market || market;
   const qty = q.quantity || 1;
+  const cur = (n) => money(n, m);
   const rows = [
     {
       label: "Total sale (the fee base)",
-      value: money(q.feeBase),
+      value: cur(q.feeBase),
       why:
         qty > 1
-          ? `${qty} × (${money(q.unitBase)} per unit: price + shipping + tax)`
+          ? `${qty} × (${cur(q.unitBase)} per unit: price + shipping + tax)`
           : "item price + buyer-paid shipping + sales tax",
     },
     {
       label: "Final value fee",
-      value: money(q.fvf),
+      value: cur(q.fvf),
       why:
         `${percent(q.headline, 2)} on the first band for this category` +
-        (q.topRated ? ", less the 10% Top Rated Plus discount" : ""),
+        (q.topRated ? `, less the ${percent(m.topRated.discount, 0)} good-standing discount` : ""),
     },
   ];
   if (q.intl > 0) {
     rows.push({
-      label: "International fee",
-      value: money(q.intl),
-      why: "1.65% of the fee base — US seller, buyer or delivery address abroad",
+      label: m.international.label,
+      value: cur(q.intl),
+      why: `${percent(m.international.rate, 2)} of the fee base — your address is in ${m.label}, the buyer's is not`,
     });
   }
+  const orderRule = m.perOrder;
   rows.push({
     label: "Per-order fee",
-    value: money(q.perOrder),
+    value: cur(q.perOrder),
     why: q.feeBase <= 0
       ? "no sale, no fee"
       : q.category.noPerOrderFee
         ? "not charged for this category"
-        : q.feeBase <= PER_ORDER.threshold
-          ? "$0.30, because the sale is $10.00 or less"
-          : "$0.40, because the sale is over $10.00",
+        : orderRule.flat
+          ? `${cur(orderRule.high)} on every order, whatever the amount`
+          : q.feeBase <= orderRule.threshold
+            ? `${cur(orderRule.low)}, because the sale is ${cur(orderRule.threshold)} or less`
+            : `${cur(orderRule.high)}, because the sale is over ${cur(orderRule.threshold)}`,
   });
   if (q.ad > 0) {
-    rows.push({ label: "Promoted Listings ad fee", value: money(q.ad), why: "your ad rate × the fee base" });
+    rows.push({ label: "Promoted Listings ad fee", value: cur(q.ad), why: "your ad rate × the fee base" });
+  }
+  if (q.layers.compliance > 0) {
+    rows.push({
+      label: m.regulatory.label,
+      value: cur(q.layers.compliance),
+      why: `${percent(m.regulatory.rate, 2)} of the fee base — a percentage, and the good-standing discount does not touch it`,
+    });
+  }
+  if (q.layers.tax > 0) {
+    rows.push({
+      label: `VAT on eBay's fees`,
+      value: cur(q.layers.tax),
+      why: `${percent(m.vatOnFees, 0)} on the fees above — reclaimable if you are VAT-registered`,
+    });
+  }
+  if (q.layers.payment > 0) {
+    rows.push({
+      label: "Payment you take yourself",
+      value: cur(q.layers.payment),
+      why: "outside eBay — a processor percentage plus any fixed charge",
+    });
   }
   if (q.other > 0) {
-    rows.push({ label: "Other fees you entered", value: money(q.other), why: "payment, regulatory or handling fees" });
+    rows.push({ label: "Other fees you entered", value: cur(q.other), why: "payment, regulatory or handling fees" });
   }
-  rows.push({ label: "Total eBay fees", value: money(q.totalFees), cls: "sum", why: `${percent(q.effectiveRate, 2)} of the fee base` });
+  rows.push({
+    label: "Total eBay fees",
+    value: cur(q.totalFees),
+    cls: "sum",
+    why: `${percent(q.effectiveRate, 2)} of the fee base`,
+  });
   rows.push({
     label: "You keep from the sale",
-    value: money(q.proceeds),
+    value: cur(q.proceeds),
     why: "sale minus fees; the sales tax you collected is remitted, not kept",
   });
   rows.push({
     label: "Item cost + your shipping",
-    value: money(q.proceeds - q.profit),
+    value: cur(q.proceeds - q.profit),
     why: "what the sale cost you",
   });
   return rows;
 }
 
-/* The item price at which the sale stops losing money, with every other input held fixed. */
-export function breakEvenItemPrice(input = {}) {
-  const at = (p) => quote({ ...input, item: p }).profit;
-  if (at(0) >= 0) return 0;
+/* Bisection over the item price, with every other input held fixed. All three solvers below use
+   the same shape: monotone in the item price, so the answer is unique when it exists. */
+function solvePrice(input, m, reaches, limit = 5e6) {
+  if (reaches(0)) return 0;
   let hi = 1;
-  while (at(hi) < 0) {
+  while (!reaches(hi)) {
     hi *= 2;
-    if (hi > 5e6) return null;
+    if (hi > limit) return null;
   }
   let lo = 0;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
-    if (at(mid) < 0) lo = mid;
-    else hi = mid;
+    if (reaches(mid)) hi = mid;
+    else lo = mid;
   }
   return hi;
+}
+
+/* The item price at which profit reaches the target (0 = break-even). */
+export function priceForProfit(input = {}, target = 0, m = market) {
+  const goal = num(target);
+  return solvePrice(input, m, (p) => quote({ ...input, item: p }, m).profit >= goal);
+}
+
+export function breakEvenItemPrice(input = {}, m = market) {
+  return priceForProfit(input, 0, m);
+}
+
+/* The item price at which profit is the target share of what the buyer pays. Margin approaches a
+   ceiling as the price grows, so a target above that ceiling has no answer and returns null. */
+export function priceForMargin(input = {}, targetMargin = 0.2, m = market) {
+  const goal = num(targetMargin) / 100;
+  return solvePrice(input, m, (p) => quote({ ...input, item: p }, m).margin >= goal);
 }
 
 export function salesToCoverSubscription(monthlyFee, profitPerSale) {
@@ -340,9 +271,14 @@ export function salesToCoverSubscription(monthlyFee, profitPerSale) {
 
 /* ---------- display formatting ---------- */
 
-export const money = (n) =>
-  (n < 0 ? "-$" : "$") +
-  Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const money = (n, m = market) => {
+  const { symbol = "$", locale = "en-US" } = m.currency || {};
+  return (
+    (n < 0 ? "-" : "") +
+    symbol +
+    Math.abs(n).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  );
+};
 
 export const percent = (n, digits = 1) => (n * 100).toFixed(digits) + "%";
 
@@ -354,7 +290,7 @@ export function describeSchedule(schedule, currency = "$") {
   if (schedule.type === "step") {
     return schedule.steps
       .map(([upTo, rate]) =>
-        upTo === INF
+        upTo === Infinity
           ? `${percent(rate, 2)} when the total is over ${c(schedule.steps[schedule.steps.length - 2][0])}`
           : `${percent(rate, 2)} when the total is ${c(upTo)} or less`
       )
@@ -363,7 +299,7 @@ export function describeSchedule(schedule, currency = "$") {
   const parts = [];
   let floor = 0;
   for (const [upTo, rate] of schedule.tiers) {
-    if (upTo === INF) parts.push(`${percent(rate, 2)} on the portion over ${c(floor)}`);
+    if (upTo === Infinity) parts.push(`${percent(rate, 2)} on the portion over ${c(floor)}`);
     else if (floor === 0) parts.push(`${percent(rate, 2)} up to ${c(upTo)}`);
     else parts.push(`${percent(rate, 2)} on ${c(floor)}–${c(upTo)}`);
     floor = upTo;
