@@ -1,9 +1,14 @@
 /* address-gen.js —— ブラウザ側の DOM 操作。
-   gen-core.js の純粋ロジックを使い、チャンク遅延読み込み・描画・コピー・書き出しを行う。 */
+   辞書はビルド時に差し込まれる window.__I18N__ から読み取る。 */
 import {
   makeRng, generateMany, toPlainText, toExportJSON,
 } from "./gen-core.js";
 import { renderCard } from "./card-view.js";
+
+const T = window.__I18N__ || {
+  js: { randomPref: "Random (nationwide)", prefCount: "{name} ({n})", copied: "Copied", genFail: "Generation failed: ", initFail: "Initialization failed: " },
+  card: { badge: "KEN_ALL.CSV line {n}", copy: "Copy", tooltip: "Physical line in the official CSV." },
+};
 
 const els = {
   pref: document.getElementById("pref-select"),
@@ -66,7 +71,7 @@ function readOpts() {
 
 function render(list) {
   current = list;
-  els.results.innerHTML = list.map((a, i) => renderCard(a, i, els.romaji.checked)).join("");
+  els.results.innerHTML = list.map((a, i) => renderCard(a, i, els.romaji.checked, T.card)).join("");
   els.samples.hidden = true;
   els.results.hidden = false;
 }
@@ -127,7 +132,7 @@ function flash(btn, label) {
 
 function bind() {
   els.btn.addEventListener("click", () => handleGenerate().catch((e) => {
-    els.results.textContent = "生成に失敗しました: " + e.message;
+    els.results.textContent = T.js.genFail + e.message;
   }));
   els.romaji.addEventListener("change", () => {
     els.results.querySelectorAll(".addr-rm").forEach((n) => {
@@ -137,7 +142,7 @@ function bind() {
   els.copyAll.addEventListener("click", async () => {
     if (!current.length) return;
     await copyText(toPlainText(current));
-    flash(els.copyAll, "コピー済み");
+    flash(els.copyAll, T.js.copied);
   });
   els.dlJson.addEventListener("click", () => {
     if (current.length) downloadBlob("jp-addresses.json", toExportJSON(current), "application/json");
@@ -151,7 +156,7 @@ function bind() {
     const card = btn.closest(".addr-card");
     const idx = parseInt(card.dataset.idx, 10);
     await copyText(toPlainText([current[idx]]));
-    flash(btn, "コピー済み");
+    flash(btn, T.js.copied);
   });
 }
 
@@ -161,13 +166,14 @@ async function init() {
     loadJSON("/data/names.json"),
   ]);
   els.pref.innerHTML =
-    '<option value="random">ランダム（全国）</option>' +
+    '<option value="random">' + T.js.randomPref + "</option>" +
     prefectures.map((p) =>
-      '<option value="' + p.c + '">' + p.pref + "（" + p.n + "件）</option>").join("");
+      '<option value="' + p.c + '">' +
+      T.js.prefCount.replace("{name}", p.pref).replace("{n}", p.n) + "</option>").join("");
   bind();
 }
 
 init().catch((e) => {
-  els.results.textContent = "初期化に失敗しました: " + e.message;
+  els.results.textContent = T.js.initFail + e.message;
   els.results.hidden = false;
 });

@@ -1,10 +1,11 @@
 /* 回帰テスト（Node、依存なし）。
-   構造・メタ・データ整合性に加え、公式CSVの物理行への「抜き取り照合」を実際に行う。 */
+   構造・メタ・hreflang・データ整合性に加え、公式CSVの物理行への「抜き取り照合」を実際に行う。 */
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { LANGS, langPath, SITE } from "../src/i18n/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -34,7 +35,6 @@ function parseCSV(text) {
     else if (c === ",") { row.push(field); field = ""; }
     else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
     else if (c === "\r") { /* skip */ }
-    else field += c;
   }
   if (field.length || row.length) { row.push(field); rows.push(row); }
   return rows;
@@ -44,29 +44,39 @@ function readText(p) { return fs.readFileSync(p, "utf8"); }
 function readJSON(p) { return JSON.parse(readText(p)); }
 function exists(p) { return fs.existsSync(p); }
 
-/* 1. ページ構造 */
-const SITE = "https://addr.etool007.com";
-const pages = ["/jp/", "/jp/sources/", "/jp/about/", "/jp/privacy/"];
+/* 1. ページ構造（言語 × ビュー） */
+const VIEWS = ["home", "sources", "about", "privacy"];
 const htmlByPath = {};
-for (const p of pages) {
-  const file = path.join(DIST, p, "index.html");
-  assert(exists(file), "page exists " + p);
-  const html = readText(file);
-  htmlByPath[p] = html;
-  assert(/<title>[^<]+<\/title>/.test(html), "title " + p);
-  assert(/<meta name="description" content="[^"]+"/.test(html), "description " + p);
-  assert(!/noindex/i.test(html), "no noindex " + p);
-  const h1 = (html.match(/<h1/g) || []).length;
-  assert(h1 === 1, "exactly one h1 " + p + " (got " + h1 + ")");
-  const canon = html.match(/<link rel="canonical" href="([^"]+)"/);
-  assert(canon && canon[1], "canonical present " + p);
-  if (canon && canon[1]) {
-    const expected = SITE + p;
-    assert(canon[1] === expected, "self canonical " + p + " -> " + canon[1]);
+const expectedPaths = [];
+for (const lang of LANGS) {
+  for (const view of VIEWS) {
+    const p = langPath(lang.slug, view);
+    expectedPaths.push(p);
+    const file = path.join(DIST, p, "index.html");
+    assert(exists(file), "page exists " + p);
+    const html = readText(file);
+    htmlByPath[p] = html;
+    assert(/<title>[^<]+<\/title>/.test(html), "title " + p);
+    assert(/<meta name="description" content="[^"]+"/.test(html), "description " + p);
+    assert(!/noindex/i.test(html), "no noindex " + p);
+    const h1 = (html.match(/<h1/g) || []).length;
+    assert(h1 === 1, "exactly one h1 " + p + " (got " + h1 + ")");
+    // html lang
+    const langAttr = html.match(/<html lang="([^"]+)"/);
+    assert(langAttr && langAttr[1] === lang.htmlLang, "html lang " + p + " -> " + (langAttr && langAttr[1]));
+    // canonical 自己指し
+    const canon = html.match(/<link rel="canonical" href="([^"]+)"/);
+    assert(canon && canon[1] === SITE + p, "self canonical " + p + " -> " + (canon && canon[1]));
+    // hreflang alternates（4 言語 + x-default）
+    const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)];
+    assert(alts.length === LANGS.length + 1, "hreflang count " + p + " (got " + alts.length + ")");
+    const hreflangs = alts.map((a) => a[1]);
+    for (const l of LANGS) assert(hreflangs.includes(l.hreflang), "hreflang " + l.hreflang + " in " + p);
+    assert(hreflangs.includes("x-default"), "x-default in " + p);
+    // JSON-LD はパース可能
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    if (ld) { let ok = true; try { JSON.parse(ld[1]); } catch { ok = false; } assert(ok, "jsonld parse " + p); }
   }
-  // JSON-LD はパース可能
-  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  if (ld) { let ok = true; try { JSON.parse(ld[1]); } catch { ok = false; } assert(ok, "jsonld parse " + p); }
 }
 
 /* 2. データファイル存在 */
@@ -120,11 +130,15 @@ for (const p of prefectures) {
   }
 }
 
-/* 6. サンプルカードが行番号を含む（初期HTMLの実体ある内容） */
-const homeHtml = htmlByPath["/jp/"];
-const srcBadges = homeHtml.match(/KEN_ALL\.CSV 行 \d+/g) || [];
-assert(srcBadges.length >= 3, "sample cards carry source lines (" + srcBadges.length + ")");
-assert(/<div id="sample-region">/.test(homeHtml), "sample region present");
+/* 6. 各言語のサンプルカードが行番号を含む（初期HTMLの実体ある内容） */
+for (const lang of LANGS) {
+  const homeHtml = htmlByPath[langPath(lang.slug, "home")];
+  const srcBadges = homeHtml.match(/KEN_ALL\.CSV (?:line|行) \d+/g) || [];
+  assert(srcBadges.length >= 3, lang.code + " sample cards carry source lines (" + srcBadges.length + ")");
+  assert(/<div id="sample-region">/.test(homeHtml), lang.code + " sample region present");
+  // 実行時辞書が埋め込まれている
+  assert(/window\.__I18N__\s*=/.test(homeHtml), lang.code + " runtime dict embedded");
+}
 
 /* 7. モジュール構文チェック */
 for (const f of ["gen-core.js", "card-view.js", "address-gen.js"]) {
@@ -133,8 +147,13 @@ for (const f of ["gen-core.js", "card-view.js", "address-gen.js"]) {
   assert(ok, "syntax check " + f);
 }
 
-/* 8. sitemap / robots */
-assert(/<loc>/.test(readText(path.join(DIST, "sitemap.xml"))), "sitemap has loc");
+/* 8. sitemap / robots：全ページが sitemap に載る */
+const sitemap = readText(path.join(DIST, "sitemap.xml"));
+for (const p of expectedPaths) {
+  assert(sitemap.includes(SITE + p), "sitemap lists " + p);
+}
+const locs = sitemap.match(/<loc>/g) || [];
+assert(locs.length === expectedPaths.length, "sitemap loc count " + locs.length + " / " + expectedPaths.length);
 const robots = readText(path.join(DIST, "robots.txt"));
 assert(/Allow: \//.test(robots) && !/Disallow/.test(robots), "robots allows all");
 assert(robots.includes("Sitemap:"), "robots references sitemap");

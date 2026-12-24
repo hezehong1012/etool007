@@ -1,6 +1,6 @@
 /* 静的サイトビルド（Node、依存なし）。
-   実データから固定シードでサンプル住所を生成して初期 HTML に埋め込むことで、
-   JS 無効時でも実体のある内容が表示され、クローラが初回 HTML から読み取れるようにする。 */
+   実データから固定シードでサンプル住所を生成して初期 HTML に埋め込み、
+   言語ごとに独立した正規 URL と hreflang を出力する。 */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,13 +8,12 @@ import { makeRng, generateMany } from "./src/tools/gen-core.js";
 import { renderCard } from "./src/tools/card-view.js";
 import { buildHome } from "./src/pages/home.mjs";
 import { buildTrust } from "./src/pages/trust.mjs";
+import { LANGS, alternates, langPath, SITE } from "./src/i18n/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(__dirname, "src");
 const BUILD_DATA = path.join(__dirname, "data", "build");
 const DIST = path.join(__dirname, "dist");
-const SITE = "https://addr.etool007.com";
-const BASE = "/jp";
 const SAMPLE_SEED = 20261223;
 const SAMPLE_COUNT = 3;
 
@@ -47,15 +46,12 @@ function jsonLd(obj) {
   return `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
 }
 
-function buildSampleHtml() {
-  // 東京チャンクから固定シードで候補を作り、多様性（通常町・建物付き・ランドマーク）
-  // を示す 3 件を決定論的に選ぶ。
+function buildSampleHtml(lang) {
   const chunk = readData(path.join("addr", "13.json"));
   const names = readData("names.json");
   const base = {
     gender: "random", withName: true, withPhone: true, withEmail: false,
   };
-  // 建物なしプールと建物ありプールを同じシードで作る
   const plain = generateMany(makeRng(SAMPLE_SEED), chunk, names,
     { ...base, withBuilding: false }, 80);
   const withB = generateMany(makeRng(SAMPLE_SEED), chunk, names,
@@ -65,52 +61,91 @@ function buildSampleHtml() {
   const picked = [];
   const add = (a) => { if (a && picked.length < SAMPLE_COUNT) picked.push(a); };
 
-  add(plain.find((a) => !isLandmark(a)));        // 通常の住所（建物名なし）
-  add(withB.find((a) => a.building !== null));   // 集合住宅名あり
-  add(withB.find(isLandmark));                   // ランドマーク
+  add(plain.find((a) => !isLandmark(a)));
+  add(withB.find((a) => a.building !== null));
+  add(withB.find(isLandmark));
   for (const a of [...plain, ...withB]) {
     if (picked.length >= SAMPLE_COUNT) break;
     if (!picked.includes(a)) add(a);
   }
-  return picked.slice(0, SAMPLE_COUNT).map((a, i) => renderCard(a, i, false)).join("");
+  return picked.slice(0, SAMPLE_COUNT).map((a, i) => renderCard(a, i, false, lang.dict.card)).join("");
 }
 
-function renderPage(page) {
+function navMarkup(lang) {
+  const d = lang.dict.layout;
+  const views = [["home", d.nav.home], ["sources", d.nav.sources], ["about", d.nav.about], ["privacy", d.nav.privacy]];
+  return views.map(([view, label]) =>
+    `<a href="${langPath(lang.slug, view)}">${label}</a>`).join("\n      ");
+}
+
+function switcherMarkup(lang, view) {
+  return LANGS.map((l) => {
+    const current = l.code === lang.code;
+    const cur = current ? ' aria-current="page"' : "";
+    return `<a href="${langPath(l.slug, view)}"${cur}>${l.label}</a>`;
+  }).join("\n      ");
+}
+
+function renderPage(page, lang) {
+  const d = lang.dict.layout;
   let html = read("layout.html");
+
+  const altHtml = alternates(page.view)
+    .map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}">`)
+    .join("\n");
+
   const og = `<meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="${SITE}${page.path === "/" ? "/" : page.path}">`;
-  const scripts = (page.scripts || [])
+<meta property="og:url" content="${SITE}${page.path}">`;
+
+  const dictScript = page.view === "home"
+    ? `<script>window.__I18N__=${JSON.stringify({ js: lang.dict.js, card: lang.dict.card })}</script>`
+    : "";
+  const modules = (page.scripts || [])
     .map((s) => `<script type="module" src="${s}"></script>`)
     .join("\n");
+  const scripts = dictScript + (modules ? "\n" + modules : "");
 
-  html = html
-    .replace("{{title}}", esc(page.title))
-    .replace("{{description}}", esc(page.description))
-    .replace("{{canonical}}", SITE + page.path)
-    .replace("{{og}}", og)
-    .replace("{{jsonld}}", page.jsonld ? jsonLd(page.jsonld) : "")
-    .replace("{{content}}", page.content.trim())
-    .replace("{{scripts}}", scripts);
+  const nav = navMarkup(lang);
+  const map = {
+    "{{htmlLang}}": lang.htmlLang,
+    "{{alternates}}": altHtml,
+    "{{title}}": esc(page.title),
+    "{{description}}": esc(page.description),
+    "{{canonical}}": SITE + page.path,
+    "{{og}}": og,
+    "{{jsonld}}": page.jsonld ? jsonLd(page.jsonld) : "",
+    "{{brand}}": d.brand,
+    "{{navLabel}}": d.navLabel,
+    "{{switcherLabel}}": d.switcherLabel,
+    "{{homePath}}": langPath(lang.slug, "home"),
+    "{{nav}}": nav,
+    "{{switcher}}": switcherMarkup(lang, page.view),
+    "{{footerNote}}": d.footerNote,
+    "{{footerBottom}}": d.footerBottom,
+    "{{content}}": page.content.trim(),
+    "{{scripts}}": scripts,
+  };
+  for (const [token, value] of Object.entries(map)) {
+    html = html.split(token).join(value);
+  }
   return html;
 }
 
 function writePages(pages) {
   for (const p of pages) {
-    const dir = path.join(DIST, p.path);
+    const dir = path.join(DIST, p.page.path);
     ensureDir(dir);
-    fs.writeFileSync(path.join(dir, "index.html"), renderPage(p), "utf8");
+    fs.writeFileSync(path.join(dir, "index.html"), renderPage(p.page, p.lang), "utf8");
   }
 }
 
 function writeSitemap(pages, lastmod) {
-  const urls = pages
-    .map((p) => {
-      const priority = p.path === `${BASE}/` ? "1.0" : "0.8";
-      return `  <url><loc>${SITE}${p.path}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>${priority}</priority></url>`;
-    })
-    .join("\n");
+  const urls = pages.map((p) => {
+    const priority = p.page.view === "home" ? "1.0" : "0.8";
+    return `  <url><loc>${SITE}${p.page.path}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>${priority}</priority></url>`;
+  }).join("\n");
   fs.writeFileSync(
     path.join(DIST, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
@@ -137,14 +172,16 @@ function writeGoogleVerification() {
 }
 
 function writeNotFound() {
+  const en = LANGS.find((l) => l.code === "en");
+  const t = en.dict.notfound;
   fs.writeFileSync(
     path.join(DIST, "404.html"),
-    `<!doctype html><html lang="ja"><head><meta charset="utf-8">
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ページが見つかりません｜日本住所ジェネレーター</title>
+<title>${esc(t.title)}</title>
 <meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"></head>
-<body><main class="container section"><p class="eyebrow">404</p><h1>ページが見つかりません</h1>
-<p class="lead">お探しのページは移動・削除されたか、URL が誤っています。<a href="${BASE}/">住所生成ツールへ戻る</a>。</p></main></body></html>`,
+<body><main class="container section"><p class="eyebrow">404</p><h1>${esc(t.h1)}</h1>
+<p class="lead">${esc(t.lead)}<a href="${langPath(en.slug, "home")}">${esc(t.backLink)}</a>。</p></main></body></html>`,
     "utf8",
   );
 }
@@ -155,8 +192,14 @@ function main() {
 
   const manifest = readData("manifest.json");
   const lastmod = manifest[0].built_at;
-  const sampleHtml = buildSampleHtml();
-  const pages = [buildHome(sampleHtml), ...buildTrust(manifest)];
+  const pages = [];
+
+  for (const lang of LANGS) {
+    const sampleHtml = buildSampleHtml(lang);
+    const home = buildHome(sampleHtml, lang);
+    const trust = buildTrust(manifest, lang);
+    pages.push({ page: home, lang }, ...trust.map((p) => ({ page: p, lang })));
+  }
 
   writePages(pages);
   writeSitemap(pages, lastmod);
@@ -167,7 +210,6 @@ function main() {
   // 静的アセット
   fs.copyFileSync(path.join(SRC, "style.css"), path.join(DIST, "style.css"));
   copyDir(path.join(SRC, "tools"), path.join(DIST, "tools"));
-  // データ（prefectures/names/manifest と addr チャンク）
   copyDir(BUILD_DATA, path.join(DIST, "data"));
 
   console.log("built", pages.length, "pages ->", DIST);

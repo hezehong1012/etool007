@@ -1,5 +1,5 @@
-/* 信任ページ：データ出典・サイトについて・プライバシー。
-   buildTrust(manifest) で build_data が作った manifest（ハッシュ・行数・URL）を受け取る。 */
+/* 信任页：数据出典 / 关于 / 隐私。buildTrust(manifest, lang)。 */
+import { langPath } from "../i18n/index.js";
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => (
@@ -7,107 +7,93 @@ function esc(s) {
   ));
 }
 
-export function buildTrust(manifest) {
+export function buildTrust(manifest, lang) {
+  const t = lang.dict.trust;
   const [ken, rome, curated] = manifest;
+  const sourcesPath = langPath(lang.slug, "sources");
+
+  const lineNo = ken.used_rows > 37129 ? "37129" : "1";
+  const usedRows = `${ken.rows.toLocaleString()}（${t.sources.rowUsed} ${ken.used_rows.toLocaleString()}、${t.sources.rowExcluded} ${ken.excluded_rows.toLocaleString()}）`;
+
+  const verifySteps = t.sources.verifySteps
+    .map((s) => `<li>${s.replace("{lineNo}", lineNo)}</li>`).join("");
+  const rules = t.sources.rules
+    .map((r) => `<li>${r.replace("{excluded}", ken.excluded_rows.toLocaleString())}</li>`).join("");
+  const fetchedNote = t.sources.fetchedNote.replace("{built_at}", esc(ken.built_at));
 
   const sources = {
-    path: "/jp/sources/",
-    title: "データ出典と照合方法｜日本住所ジェネレーター",
-    description:
-      "日本郵便の公式郵便番号データKEN_ALLのダウンロードURL、SHA-256ハッシュ、行数と、行番号による抜き取り照合の手順を公開しています。",
+    view: "sources",
+    path: langPath(lang.slug, "sources"),
+    title: t.sources.title,
+    description: t.sources.description,
     content: `
-<h1>データ出典と照合方法</h1>
-<p>当サイトの住所データは、日本郵便株式会社が一般公開している郵便番号データを加工して使用しています。生成結果の地理部分はすべて下記の公式ファイルの行に対応し、カード上の「KEN_ALL.CSV 行 N」がその物理行番号です。</p>
+<h1>${t.sources.h1}</h1>
+<p>${t.sources.intro}</p>
 
-<h2>使用しているデータファイル</h2>
+<h2>${t.sources.h2Files}</h2>
 <div class="table-wrap">
 <table>
-<thead><tr><th>ファイル</th><th>内容</th><th>行数</th><th>SHA-256</th></tr></thead>
+<thead><tr><th>${t.sources.th.file}</th><th>${t.sources.th.content}</th><th>${t.sources.th.rows}</th><th>${t.sources.th.sha}</th></tr></thead>
 <tbody>
-<tr><td>${esc(ken.file)}</td><td>${esc(ken.title)}</td><td>${ken.rows.toLocaleString()}（うち採用 ${ken.used_rows.toLocaleString()}、除外 ${ken.excluded_rows.toLocaleString()}）</td><td class="hash">${esc(ken.sha256)}</td></tr>
+<tr><td>${esc(ken.file)}</td><td>${esc(ken.title)}</td><td>${usedRows}</td><td class="hash">${esc(ken.sha256)}</td></tr>
 <tr><td>${esc(rome.file)}</td><td>${esc(rome.title)}</td><td>${rome.rows.toLocaleString()}</td><td class="hash">${esc(rome.sha256)}</td></tr>
-<tr><td>${esc(curated.file)}</td><td>${esc(curated.title)}</td><td>${curated.rows.toLocaleString()}</td><td class="muted">手工整理のため該当なし</td></tr>
+<tr><td>${esc(curated.file)}</td><td>${esc(curated.title)}</td><td>${curated.rows.toLocaleString()}</td><td class="muted">${t.sources.curatedNote}</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>ダウンロード URL（公式）</h2>
+<h2>${t.sources.h2Url}</h2>
 <ul class="source-links">
-<li>郵便番号データ案内ページ：<a href="${esc(ken.url)}" rel="noopener">${esc(ken.url)}</a></li>
-<li>KEN_ALL（読み仮名）直リンク：<a href="${esc(ken.download)}" rel="noopener">${esc(ken.download)}</a></li>
-<li>ローマ字データ案内ページ：<a href="${esc(rome.url)}" rel="noopener">${esc(rome.url)}</a></li>
-<li>KEN_ALL_ROME（ローマ字）直リンク：<a href="${esc(rome.download)}" rel="noopener">${esc(rome.download)}</a></li>
+<li>${t.sources.urlLabels.page}：<a href="${esc(ken.url)}" rel="noopener">${esc(ken.url)}</a></li>
+<li>${t.sources.urlLabels.directKj}：<a href="${esc(ken.download)}" rel="noopener">${esc(ken.download)}</a></li>
+<li>${t.sources.urlLabels.pageRome}：<a href="${esc(rome.url)}" rel="noopener">${esc(rome.url)}</a></li>
+<li>${t.sources.urlLabels.directRome}：<a href="${esc(rome.download)}" rel="noopener">${esc(rome.download)}</a></li>
 </ul>
-<p class="muted">取得日：${esc(ken.built_at)}。ファイルは cp932（Shift-JIS）、ヘッダーなしの CSV で、1 行目が最初のレコードです。</p>
+<p class="muted">${fetchedNote}</p>
 
-<h2>行番号で抜き取り照合する手順</h2>
-<ol>
-<li>上記の直リンクから ken_all.zip をダウンロードし、解凍して KEN_ALL.CSV を得る。</li>
-<li>生成カードに表示された行番号（例：${ken.used_rows > 37129 ? "37129" : "1"}）を確認する。</li>
-<li>テキストエディタ等で KEN_ALL.CSV を開き、その物理行を表示する。cp932 のため文字コードに注意する。</li>
-<li>その行の郵便番号・都道府県・市区町村・町名が、カードの表示と一致することを確認する。</li>
-</ol>
-<p>ハッシュ値が上記と一致すれば、当サイトが保持するファイルと公式ファイルが同一内容であることも確認できます。</p>
+<h2>${t.sources.h2Verify}</h2>
+<ol>${verifySteps}</ol>
+<p>${t.sources.verifyTail}</p>
 
-<h2>加工ルール</h2>
-<ul>
-<li>町名「以下に掲載がない場合」の行は、場所を特定しない占位行のため生成対象から除外（${ken.excluded_rows.toLocaleString()} 行）。</li>
-<li>町名の括弧書き（丁目の範囲・「その他」など）は除去し、丁目・番地・号は生成時に別途付与。</li>
-<li>「一円」はその自治会全域を示す表記のため除去。</li>
-<li>読み仮名は半角カナを全角に変換。ローマ字は公式のローマ字ファイルを優先使用し、欠落する 5 行は空欄としています。</li>
-<li>氏名は data/curated の策展リストからランダムに選択。ローマ字は仮名から決定論的に変換しています。</li>
-</ul>
+<h2>${t.sources.h2Rules}</h2>
+<ul>${rules}</ul>
 `,
   };
 
   const about = {
-    path: "/jp/about/",
-    title: "サイトについて｜日本住所ジェネレーター",
-    description:
-      "日本住所ジェネレーターの目的、データへの考え方、そして生成結果が架空のテストデータであることを説明します。",
+    view: "about",
+    path: langPath(lang.slug, "about"),
+    title: t.about.title,
+    description: t.about.description,
     content: `
-<h1>サイトについて</h1>
-<p>日本住所ジェネレーターは、ソフトウェア開発やテストで必要になる「日本の住所ダミーデータ」を、信頼できる公式データに基づいて手軽に生成するための無料ツールです。</p>
+<h1>${t.about.h1}</h1>
+<p>${t.about.lead}</p>
 
-<h2>なぜ作ったか</h2>
-<p>フォームの入力テスト、デモ画面、サンプル帳票などでは、実在の個人を特定しない架空の住所が必要になります。一方で、ランダムに並べただけの住所では郵便番号と町名が一致せず、バリデーションテストに使えないことが少なくありません。当サイトでは、日本郵便の公式郵便番号データから 1 行を選び、その行の郵便番号・都道府県・市区町村・町名をそのまま使うことで、地理部分が常に整合したテストデータを提供します。</p>
+<h2>${t.about.h2Why}</h2>
+<p>${t.about.pWhy}</p>
 
-<h2>データへの考え方</h2>
-<p>データそのものを価値の中心に据え、すべての住所を公式ファイルの行番号に紐づけています。原ファイルの URL、ハッシュ、行数、加工ルールは<a href="/jp/sources/">データ出典ページ</a>で公開し、どの行でも抜き取りで照合できるようにしています。</p>
+<h2>${t.about.h2Data}</h2>
+<p>${t.about.pData}<a href="${sourcesPath}">${t.about.pDataLink}</a>${t.about.pDataTail}</p>
 
-<h2>生成結果の位置づけ</h2>
-<p>町名や郵便番号は実在の組み合わせですが、丁目・番地・号、氏名、電話番号、メールアドレスはテスト用に生成した架空の部分です。実在の個人・世帯を示すものではなく、実際の郵送、勧誘、契約、本人確認等への使用を想定していません。</p>
+<h2>${t.about.h2Position}</h2>
+<p>${t.about.pPosition}</p>
 
-<h2>お問い合わせ</h2>
-<p>データの不備や動作の問題に気づかれた場合は、プライバシーポリシー記載の方針とあわせ、サイト運営者までご連絡ください。修正できる事項は速やかに対応します。</p>
+<h2>${t.about.h2Contact}</h2>
+<p>${t.about.pContact}</p>
 `,
   };
 
+  const privacySections = t.privacy.sections
+    .map((s) => `<h2>${s.h2}</h2><p>${s.p}</p>`).join("");
+
   const privacy = {
-    path: "/jp/privacy/",
-    title: "プライバシーポリシー｜日本住所ジェネレーター",
-    description:
-      "日本住所ジェネレーターのプライバシー方針。住所生成はブラウザ内で完了し、入力内容をサーバーに保存しません。",
+    view: "privacy",
+    path: langPath(lang.slug, "privacy"),
+    title: t.privacy.title,
+    description: t.privacy.description,
     content: `
-<h1>プライバシーポリシー</h1>
-
-<h2>個人情報の取り扱い</h2>
-<p>当サイトの住所生成は、すべて利用者のブラウザ内で実行されます。生成のために入力・選択した内容をサーバーが受信・保存することはなく、生成した架空のデータを当サイトが収集することもありません。</p>
-
-<h2>アクセス解析</h2>
-<p>当サイトは、ページの配信と品質改善のために、ホスティング事業者（Cloudflare）が提供する通信・配信に関する統計情報（IP アドレス、ブラウザ種別、アクセス日時、参照元など）を利用する場合があります。これらは個人を特定する目的では使用しません。</p>
-
-<h2>Cookie</h2>
-<p>住所生成機能のためのログインや個人識別用 Cookie は使用していません。ブラウザに保存された設定は、利用者の端末内で完結します。</p>
-
-<h2>第三者リンク</h2>
-<p>データ出典ページからは、日本郵便をはじめ第三者のウェブサイトへリンクしています。リンク先の内容やプライバシー方針については、それぞれのサイトの定めによるものとします。</p>
-
-<h2>データの性質</h2>
-<p>生成される氏名・住所・電話番号・メールアドレスは架空のテストデータであり、実在の個人の情報を収集・掲載したものではありません。万一、実在の情報と偶然に一致した場合でも、当サイトがその個人を特定して表示したものではありません。</p>
-
-<h2>方針の変更</h2>
-<p>本ポリシーは必要に応じて更新されることがあります。更新内容は本ページに掲載されます。</p>
+<h1>${t.privacy.h1}</h1>
+${privacySections}
 `,
   };
 
