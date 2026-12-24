@@ -137,6 +137,17 @@ export const CATEGORIES = [
 
 export const PER_ORDER = { low: 0.3, high: 0.4, threshold: 10 };
 
+/* Top Rated Plus: 10% off the final value fee, and only the final value fee — the per-order
+   portion is excluded. US-resident sellers only.
+   https://www.ebay.com/help/policies/selling-policies/seller-performance-policy?id=4347 */
+export const TOP_RATED = { discount: 0.1 };
+
+/* International fee for a US-registered seller: 1.65% of the total amount of the sale, charged
+   when the buyer's delivery or registered address is outside the US, unless the sale goes
+   through eBay International Shipping, which removes it.
+   https://www.ebay.com/help/selling/fees-and-credits/selling-fees?id=4822 */
+export const INTERNATIONAL = { rate: 0.0165 };
+
 export function getCategory(id) {
   return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 }
@@ -186,7 +197,10 @@ const num = (v) => {
 };
 
 /* One sale. The final value fee is charged on item price + shipping + sales tax, but the tax
-   itself is remitted, so it is not part of what the seller keeps. */
+   itself is remitted, so it is not part of what the seller keeps.
+
+   quantity is units of the same item in one order: the price, the shipping and the costs are
+   per unit, the percentage bands are applied per unit, and the per-order fee is charged once. */
 export function quote(input = {}) {
   const item = Math.max(0, num(input.item));
   const ship = Math.max(0, num(input.ship));
@@ -195,27 +209,39 @@ export function quote(input = {}) {
   const myShip = Math.max(0, num(input.myShip));
   const other = Math.max(0, num(input.other));
   const adRate = Math.max(0, num(input.adRate)) / 100;
+  const quantity = Math.max(1, Math.round(num(input.quantity) || 1));
+  const topRated = Boolean(input.topRated);
+  const international = Boolean(input.international);
   const category = getCategory(input.category);
   const store = Boolean(input.store) && Boolean(category.store);
   const schedule = store ? category.store : category.noStore;
 
-  const feeBase = item + ship + tax;
-  const fvf = scheduleFee(feeBase, schedule);
+  const unitBase = item + ship + tax;
+  const feeBase = unitBase * quantity;
+  const fvfFull = scheduleFee(unitBase, schedule) * quantity;
+  const fvf = topRated ? fvfFull * (1 - TOP_RATED.discount) : fvfFull;
   const perOrder = perOrderFee(feeBase, category);
+  const intl = international ? feeBase * INTERNATIONAL.rate : 0;
   const ad = feeBase * adRate;
-  const totalFees = fvf + perOrder + ad + other;
+  const totalFees = fvf + perOrder + intl + ad + other;
 
-  const sellerRevenue = item + ship;
+  const sellerRevenue = (item + ship) * quantity;
   const proceeds = sellerRevenue - totalFees;
-  const profit = proceeds - cost - myShip;
+  const profit = proceeds - (cost + myShip) * quantity;
 
   return {
     category,
     store,
     schedule,
+    quantity,
+    unitBase,
     feeBase,
     sellerRevenue,
     fvf,
+    fvfFull,
+    topRated,
+    international,
+    intl,
     perOrder,
     ad,
     other,
@@ -231,29 +257,42 @@ export function quote(input = {}) {
 /* The rows shown in the result card. Shared by the page builder and the browser so the
    server-rendered numbers and the interactive numbers can never drift apart. */
 export function resultRows(q) {
+  const qty = q.quantity || 1;
   const rows = [
     {
       label: "Total sale (the fee base)",
       value: money(q.feeBase),
-      why: "item price + buyer-paid shipping + sales tax",
+      why:
+        qty > 1
+          ? `${qty} × (${money(q.unitBase)} per unit: price + shipping + tax)`
+          : "item price + buyer-paid shipping + sales tax",
     },
     {
       label: "Final value fee",
       value: money(q.fvf),
-      why: `${percent(q.headline, 2)} on the first band for this category`,
-    },
-    {
-      label: "Per-order fee",
-      value: money(q.perOrder),
-      why: q.feeBase <= 0
-        ? "no sale, no fee"
-        : q.category.noPerOrderFee
-          ? "not charged for this category"
-          : q.feeBase <= PER_ORDER.threshold
-            ? "$0.30, because the sale is $10.00 or less"
-            : "$0.40, because the sale is over $10.00",
+      why:
+        `${percent(q.headline, 2)} on the first band for this category` +
+        (q.topRated ? ", less the 10% Top Rated Plus discount" : ""),
     },
   ];
+  if (q.intl > 0) {
+    rows.push({
+      label: "International fee",
+      value: money(q.intl),
+      why: "1.65% of the fee base — US seller, buyer or delivery address abroad",
+    });
+  }
+  rows.push({
+    label: "Per-order fee",
+    value: money(q.perOrder),
+    why: q.feeBase <= 0
+      ? "no sale, no fee"
+      : q.category.noPerOrderFee
+        ? "not charged for this category"
+        : q.feeBase <= PER_ORDER.threshold
+          ? "$0.30, because the sale is $10.00 or less"
+          : "$0.40, because the sale is over $10.00",
+  });
   if (q.ad > 0) {
     rows.push({ label: "Promoted Listings ad fee", value: money(q.ad), why: "your ad rate × the fee base" });
   }

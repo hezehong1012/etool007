@@ -51,6 +51,9 @@ const DEFAULTS = {
   other: 0,
   store: false,
   monthly: 0,
+  quantity: 1,
+  topRated: false,
+  international: false,
 };
 
 /* Examples are computed, never typed, so they cannot go stale against the schedule. */
@@ -75,12 +78,24 @@ const FAQS = [
     a: "For the categories where eBay publishes a Store row, yes. Most categories drop from 13.6% on the first $7,500 to 12.7% on the first $2,500, with 2.35% on the portion above that. Whether it pays depends on your volume: enter your monthly subscription cost in the calculator to see how many sales it takes to cover it.",
   },
   {
+    q: "How much does eBay charge on an international sale?",
+    a: "If your registered address is in the US and the buyer's delivery address or registered address is outside the US, eBay adds a 1.65% international fee on the total amount of the sale, on top of the final value fee. Sales that go through eBay International Shipping are exempt from it.",
+  },
+  {
     q: "Are the fee bands charged per item or per order?",
-    a: "The percentage bands are calculated per item, while the per-order fee is charged once per order. This page assumes one item per sale, so it does not model a multi-quantity order.",
+    a: "The percentage bands are calculated per item, while the per-order fee is charged once per order. Enter the number of units in the order and the page bands the fee on each unit but charges the per-order fee once.",
+  },
+  {
+    q: "Does Top Rated Plus lower the fee?",
+    a: "Yes. Listings that qualify get a 10% discount on the final value fee. The discount applies to the fee, not to the sale, and the per-order fee is not discounted. This calculator applies it to the final value fee only, which is how eBay describes it.",
   },
   {
     q: "Is this an official eBay calculator?",
     a: `No. It is an independent calculator built from the fee schedule eBay publishes, copied on ${CHECKED} and linked on this page. eBay can change rates, category definitions and thresholds at any time, so check the official page before you price an item.`,
+  },
+  {
+    q: "Why do some calculators show 13.25% where this one shows 13.6%?",
+    a: `13.25% is the trading-cards rate on eBay's current table, and it was the general rate on earlier schedules. Applied to a standard category it understates the fee by about 0.35 points of the sale — $4.20 on a $1,200 sale. The "Most categories" row read here on ${CHECKED} is 13.6% without a Store and 12.7% with one.`,
   },
 ];
 
@@ -177,6 +192,7 @@ tool = token(tool, "V_COST", DEFAULTS.cost.toFixed(2));
 tool = token(tool, "V_MY_SHIP", DEFAULTS.myShip.toFixed(2));
 tool = token(tool, "V_AD", DEFAULTS.adRate.toFixed(1));
 tool = token(tool, "V_OTHER", DEFAULTS.other.toFixed(2));
+tool = token(tool, "V_QTY", String(DEFAULTS.quantity));
 tool = token(tool, "NET", esc(money(q.profit)));
 tool = token(tool, "NET_CLASS", q.profit < 0 ? " neg" : "");
 tool = token(

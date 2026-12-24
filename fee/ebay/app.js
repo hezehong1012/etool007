@@ -21,19 +21,24 @@ const breakEvenEl = $("breakeven");
 const storeCoverEl = $("store-cover");
 const storeInput = $("store");
 const storeHint = $("store-hint");
+const topRatedInput = $("topRated");
+const internationalInput = $("international");
 const categorySelect = $("category");
 
-const FIELDS = ["item", "ship", "tax", "cost", "myShip", "adRate", "other", "monthly"];
+const FIELDS = ["item", "ship", "tax", "cost", "myShip", "adRate", "other", "monthly", "quantity"];
 
 function readInput() {
   const input = {
     category: categorySelect.value,
     store: storeInput.checked,
+    topRated: topRatedInput.checked,
+    international: internationalInput.checked,
   };
   for (const f of FIELDS) {
     const el = $(f);
     input[f] = el && el.value !== "" ? Number(el.value) : 0;
   }
+  if (!(input.quantity >= 1)) input.quantity = 1;
   return input;
 }
 

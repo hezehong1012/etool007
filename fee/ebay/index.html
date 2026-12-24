@@ -42,7 +42,7 @@
     <div class="facts">
       <div><span class="k">Rates checked</span><span class="v">{{CHECKED}}</span></div>
       <div><span class="k">Source</span><span class="v"><a href="https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees">eBay seller fees</a></span></div>
-      <div><span class="k">Scope</span><span class="v">eBay.com (US), one item per sale</span></div>
+      <div><span class="k">Scope</span><span class="v">eBay.com (US), US-registered seller</span></div>
     </div>
   </section>
 
@@ -56,6 +56,10 @@
           </label>
           <label class="field">Item price ($)
             <input id="item" name="item" type="number" min="0" step="0.01" value="{{V_ITEM}}" inputmode="decimal">
+          </label>
+          <label class="field">Units in this order
+            <input id="quantity" name="quantity" type="number" min="1" step="1" value="{{V_QTY}}" inputmode="numeric">
+            <span class="hint">price, shipping and cost below are per unit</span>
           </label>
           <label class="field">Buyer-paid shipping ($)
             <input id="ship" name="ship" type="number" min="0" step="0.01" value="{{V_SHIP}}" inputmode="decimal">
@@ -84,6 +88,18 @@
           <input id="store" name="store" type="checkbox">
           <span>I have an eBay Store subscription
             <span class="hint" id="store-hint">Uses the Store row of the fee schedule where eBay publishes one.</span>
+          </span>
+        </label>
+        <label class="check">
+          <input id="topRated" name="topRated" type="checkbox">
+          <span>Top Rated Plus listing
+            <span class="hint">10% off the final value fee; the per-order fee is not discounted</span>
+          </span>
+        </label>
+        <label class="check">
+          <input id="international" name="international" type="checkbox">
+          <span>Buyer or delivery address outside the US
+            <span class="hint">adds the 1.65% international fee, unless the sale goes through eBay International Shipping</span>
           </span>
         </label>
         <div class="fill-hint">
@@ -180,7 +196,11 @@
       <li><b>Band by band.</b> Most categories charge 13.6% on the first $7,500 of an item and 2.35% on the part above $7,500. A $12,000 sale is therefore $7,500 × 13.6% plus $4,500 × 2.35%, not 13.6% of $12,000.</li>
       <li><b>One rate for the whole amount.</b> Jewelry is 15% when the total is $5,000 or less and 9% when it is over. The 9% applies to the entire sale, so crossing $5,000 can cut the fee in absolute terms.</li>
     </ul>
-    <p>The per-order fee is per order, not per item. The percentage bands are calculated per item, so a multi-quantity order is not the same as one large item — this page assumes one item per sale.</p>
+    <p>The per-order fee is charged once per order, while the percentage bands are calculated per item — so a three-unit order pays the banded fee three times and the per-order fee once. That is what the “units” field does: the price, the shipping and the costs are per unit, and the per-order fee stays single.</p>
+
+    <h2>Why this page says 13.6% when another calculator says 13.25%</h2>
+    <p>Both numbers are on eBay's current page, which is why they get mixed up. <b>13.6%</b> is the “Most categories” rate; <b>13.25%</b> is the trading-cards rate. 13.25% was also the general rate on earlier schedules, so a calculator built then and only partly updated can still quote it for everything else.</p>
+    <p>For a $1,200 sale the difference is $4.20 — about 0.35 points of the sale. If a calculator shows 13.25% under “everything else”, its payout is too high by that much, and it will overstate your profit on every sale in a standard category. This page reads the “Most categories” row: 13.6% without a Store, 12.7% with one.</p>
 
     <h2>Frequently asked</h2>
 {{FAQ_HTML}}
@@ -195,11 +215,11 @@
         <dt>checked</dt>
         <dd>{{CHECKED}}</dd>
         <dt>copied</dt>
-        <dd>final value fee bands per category, Store rows, $10 per-order threshold, $0.30 / $0.40 amounts</dd>
+        <dd>final value fee bands per category, Store rows, the 10% Top Rated Plus discount, the 1.65% international fee, $10 per-order threshold, $0.30 / $0.40 amounts</dd>
         <dt>not copied</dt>
-        <dd>eBay Motors vehicle fees, insertion and upgrade fees beyond the free allowance, international and below-standard adjustments, managed-payments rates — enter those in “Other fees” if they apply to you</dd>
+        <dd>eBay Motors vehicle fees, insertion and upgrade fees beyond the 250 free listings, currency-conversion charges, below-standard and very-high-“not as described” adjustments, and the eBay International Shipping exemption — enter those in “Other fees” if they apply to you</dd>
         <dt>scope</dt>
-        <dd>eBay.com, US dollars, one item per sale</dd>
+        <dd>eBay.com, US dollars, US-registered seller</dd>
         <dt>how it stays honest</dt>
         <dd>the table, the worked examples and the calculator all read one file of rates, and the published page is re-computed from that file before each deploy, so a number on this screen cannot quietly disagree with the maths behind it</dd>
       </dl>

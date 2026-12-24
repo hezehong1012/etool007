@@ -64,6 +64,10 @@ const setStore = (on) => `(() => {
   const el = document.querySelector('#store');
   if (el.checked !== ${on}) el.click();
 })()`;
+const setToggle = (id, on) => `(() => {
+  const el = document.querySelector('#${id}');
+  if (el.checked !== ${on}) el.click();
+})()`;
 const selectCategory = (value) => `(() => {
   const el = document.querySelector('#category');
   el.value = ${JSON.stringify(value)};
@@ -85,7 +89,10 @@ async function reset() {
   for (const f of ["#item", "#ship", "#tax", "#cost", "#myShip", "#adRate", "#other", "#monthly"]) {
     await run(setField(f, 0));
   }
+  await run(setField("#quantity", 1));
   await run(setStore(false));
+  await run(setToggle("topRated", false));
+  await run(setToggle("international", false));
   await run(selectCategory("most"));
   await sleep(80);
 }
@@ -159,6 +166,38 @@ s = await run(snapshot);
 check("empty form charges nothing", hasRow(s, "Total eBay fees", "$0.00"), s.rows.join(" | ").slice(0, 200));
 
 check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+
+/* 8b. Top Rated Plus: 10% off the final value fee, nothing else */
+await reset();
+await run(setField("#item", 1200));
+await run(setToggle("topRated", true));
+await sleep(100);
+s = await run(snapshot);
+const tr = quote({ item: 1200, topRated: true });
+check("Top Rated Plus cuts the final value fee by 10%", hasRow(s, "Final value fee", money(tr.fvf)), s.rows.join(" | ").slice(0, 200));
+check("Top Rated Plus does not touch the per-order fee", hasRow(s, "Per-order fee", money(tr.perOrder)), s.rows.join(" | ").slice(0, 200));
+
+/* 8c. international fee */
+await reset();
+await run(setField("#item", 1200));
+await run(setToggle("international", true));
+await sleep(100);
+s = await run(snapshot);
+const it = quote({ item: 1200, international: true });
+check("international fee appears at 1.65%", hasRow(s, "International fee", money(it.intl)), s.rows.join(" | ").slice(0, 200));
+check("international fee is inside the total", hasRow(s, "Total eBay fees", money(it.totalFees)), s.rows.join(" | ").slice(0, 200));
+
+/* 8d. units: bands per item, per-order fee once */
+await reset();
+await run(setField("#item", 100));
+await run(setField("#quantity", 3));
+await sleep(100);
+s = await run(snapshot);
+const qt = quote({ item: 100, quantity: 3 });
+check("three units triple the final value fee", hasRow(s, "Final value fee", money(qt.fvf)), s.rows.join(" | ").slice(0, 200));
+check("three units still pay one per-order fee", hasRow(s, "Per-order fee", money(qt.perOrder)), s.rows.join(" | ").slice(0, 200));
+check("three units net the model's profit", s.net === money(qt.profit), `${s.net} vs ${money(qt.profit)}`);
+await run(setField("#quantity", 1));
 
 /* 9. no horizontal scrolling at phone and tablet widths */
 for (const width of [360, 390, 768]) {

@@ -227,6 +227,38 @@ ok("the Store toggle is ignored where eBay publishes one schedule", () => {
   near(a.totalFees, b.totalFees);
 });
 
+ok("Top Rated Plus takes 10% off the final value fee and nothing else", () => {
+  const plain = quote({ item: 1200 });
+  const top = quote({ item: 1200, topRated: true });
+  near(top.fvf, plain.fvf * 0.9);
+  near(top.perOrder, plain.perOrder);
+  near(top.proceeds - plain.proceeds, plain.fvf * 0.1);
+});
+
+ok("the international fee is 1.65% of the fee base, on top of the final value fee", () => {
+  const q = quote({ item: 1200, ship: 30, international: true });
+  near(q.feeBase, 1230);
+  near(q.fvf, 1230 * 0.136);
+  near(q.intl, 1230 * 0.0165);
+  near(q.totalFees, q.fvf + q.perOrder + q.intl);
+  near(quote({ item: 1200 }).intl, 0);
+});
+
+ok("units band the fee per item but charge the per-order fee once", () => {
+  const one = quote({ item: 3000 });
+  const three = quote({ item: 3000, quantity: 3 });
+  near(three.fvf, one.fvf * 3);
+  near(three.perOrder, one.perOrder);
+  near(three.feeBase, 9000);
+  near(three.proceeds, 9000 - three.totalFees);
+});
+
+ok("the page explains why it says 13.6% where others say 13.25%", () => {
+  assert.ok(tool.includes("13.25%"), "the trading-cards rate is never mentioned");
+  assert.match(tool, /trading-cards rate/);
+  assert.match(tool, /12\.7%/);
+});
+
 ok("fees are charged on tax, but the tax is not kept", () => {
   const q = quote({ item: 100, tax: 8 });
   near(q.feeBase, 108);
