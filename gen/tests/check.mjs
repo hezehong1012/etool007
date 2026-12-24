@@ -45,7 +45,8 @@ function readJSON(p) { return JSON.parse(readText(p)); }
 function exists(p) { return fs.existsSync(p); }
 
 /* 1. ページ構造 */
-const pages = ["/", "/sources", "/about", "/privacy"];
+const SITE = "https://addr.etool007.com";
+const pages = ["/jp/", "/jp/sources/", "/jp/about/", "/jp/privacy/"];
 const htmlByPath = {};
 for (const p of pages) {
   const file = path.join(DIST, p, "index.html");
@@ -60,7 +61,7 @@ for (const p of pages) {
   const canon = html.match(/<link rel="canonical" href="([^"]+)"/);
   assert(canon && canon[1], "canonical present " + p);
   if (canon && canon[1]) {
-    const expected = "https://jp-address-generator.1021665717.workers.dev" + p;
+    const expected = SITE + p;
     assert(canon[1] === expected, "self canonical " + p + " -> " + canon[1]);
   }
   // JSON-LD はパース可能
@@ -120,7 +121,7 @@ for (const p of prefectures) {
 }
 
 /* 6. サンプルカードが行番号を含む（初期HTMLの実体ある内容） */
-const homeHtml = htmlByPath["/"];
+const homeHtml = htmlByPath["/jp/"];
 const srcBadges = homeHtml.match(/KEN_ALL\.CSV 行 \d+/g) || [];
 assert(srcBadges.length >= 3, "sample cards carry source lines (" + srcBadges.length + ")");
 assert(/<div id="sample-region">/.test(homeHtml), "sample region present");

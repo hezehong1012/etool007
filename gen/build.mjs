@@ -13,7 +13,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(__dirname, "src");
 const BUILD_DATA = path.join(__dirname, "data", "build");
 const DIST = path.join(__dirname, "dist");
-const SITE = "https://jp-address-generator.1021665717.workers.dev";
+const SITE = "https://addr.etool007.com";
+const BASE = "/jp";
 const SAMPLE_SEED = 20261223;
 const SAMPLE_COUNT = 3;
 
@@ -103,9 +104,12 @@ function writePages(pages) {
   }
 }
 
-function writeSitemap(pages) {
+function writeSitemap(pages, lastmod) {
   const urls = pages
-    .map((p) => `  <url><loc>${SITE}${p.path}</loc></url>`)
+    .map((p) => {
+      const priority = p.path === `${BASE}/` ? "1.0" : "0.8";
+      return `  <url><loc>${SITE}${p.path}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>${priority}</priority></url>`;
+    })
     .join("\n");
   fs.writeFileSync(
     path.join(DIST, "sitemap.xml"),
@@ -119,16 +123,40 @@ function writeSitemap(pages) {
   );
 }
 
+function writeIndexNowKey() {
+  const keyPath = path.join(__dirname, ".indexnow-key");
+  if (fs.existsSync(keyPath)) {
+    const key = fs.readFileSync(keyPath, "utf8").trim();
+    if (key) fs.writeFileSync(path.join(DIST, `${key}.txt`), key, "utf8");
+  }
+}
+
+function writeNotFound() {
+  fs.writeFileSync(
+    path.join(DIST, "404.html"),
+    `<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ページが見つかりません｜日本住所ジェネレーター</title>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"></head>
+<body><main class="container section"><p class="eyebrow">404</p><h1>ページが見つかりません</h1>
+<p class="lead">お探しのページは移動・削除されたか、URL が誤っています。<a href="${BASE}/">住所生成ツールへ戻る</a>。</p></main></body></html>`,
+    "utf8",
+  );
+}
+
 function main() {
   fs.rmSync(DIST, { recursive: true, force: true });
   ensureDir(DIST);
 
   const manifest = readData("manifest.json");
+  const lastmod = manifest[0].built_at;
   const sampleHtml = buildSampleHtml();
   const pages = [buildHome(sampleHtml), ...buildTrust(manifest)];
 
   writePages(pages);
-  writeSitemap(pages);
+  writeSitemap(pages, lastmod);
+  writeIndexNowKey();
+  writeNotFound();
 
   // 静的アセット
   fs.copyFileSync(path.join(SRC, "style.css"), path.join(DIST, "style.css"));

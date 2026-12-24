@@ -35,7 +35,7 @@ async function loadJSON(path) {
 
 async function loadChunk(code) {
   if (!chunkCache.has(code)) {
-    chunkCache.set(code, await loadJSON("data/addr/" + code + ".json"));
+    chunkCache.set(code, await loadJSON("/data/addr/" + code + ".json"));
   }
   return chunkCache.get(code);
 }
@@ -157,8 +157,8 @@ function bind() {
 
 async function init() {
   [prefectures, names] = await Promise.all([
-    loadJSON("data/prefectures.json"),
-    loadJSON("data/names.json"),
+    loadJSON("/data/prefectures.json"),
+    loadJSON("/data/names.json"),
   ]);
   els.pref.innerHTML =
     '<option value="random">ランダム（全国）</option>' +
