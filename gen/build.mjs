@@ -131,6 +131,11 @@ function writeIndexNowKey() {
   }
 }
 
+function writeGoogleVerification() {
+  const src = path.join(SRC, "google69e135a5e3b76ec1.html");
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, "google69e135a5e3b76ec1.html"));
+}
+
 function writeNotFound() {
   fs.writeFileSync(
     path.join(DIST, "404.html"),
@@ -156,6 +161,7 @@ function main() {
   writePages(pages);
   writeSitemap(pages, lastmod);
   writeIndexNowKey();
+  writeGoogleVerification();
   writeNotFound();
 
   // 静的アセット
