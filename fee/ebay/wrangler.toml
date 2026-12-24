@@ -2,6 +2,9 @@ name = "etool007-ebay"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# One worker file, only to answer /fee/ebay/ with a 301 (see worker.mjs); the page itself is static.
+main = "worker.mjs"
+
 # This worker owns one path, not the apex host: it serves /fee/ebay and everything under it.
 # The apex root ("/") belongs to whatever serves the navigation page, so the two can be deployed
 # independently and neither can knock the other's route out.
@@ -12,7 +15,9 @@ routes = [
 [assets]
 directory = "./dist"
 # The build emits dist/fee/ebay/index.html, so the route above resolves to that file.
-# /fee/ebay/ redirects to /fee/ebay, which is the canonical form in the HTML and the sitemap.
+binding = "ASSETS"
+# Only the trailing-slash form needs the worker; everything else is served straight from the assets.
+run_worker_first = ["/fee/ebay/*"]
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
 

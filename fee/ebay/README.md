@@ -72,11 +72,21 @@ Three notes:
 1. The route is `etool007.com/fee/ebay*`. If the older `etool007` worker under `subDomain/addr/1`
    still holds `etool007.com/*`, it swallows this path — narrow that route or release the hostname
    before deploying.
-2. `robots.txt` and a root-level sitemap are **not** served from here, because this worker has no
+2. **The zone needs a proxied DNS record on the apex before the route can receive anything.** A
+   Workers route only matches traffic that Cloudflare already terminates; a hostname with no A/AAAA
+   at all returns NODATA, so the route never fires and `https://etool007.com/...` fails the TLS
+   handshake. One proxied placeholder on the apex (e.g. `A 192.0.2.1`, proxied) is enough and is
+   shared by every worker that attaches a path route to this host.
+3. `robots.txt` and a root-level sitemap are **not** served from here, because this worker has no
    route at the zone root. Submit `https://etool007.com/fee/ebay/sitemap.xml` directly in Bing Webmaster
    Tools and Search Console; the page needs no `robots.txt` entry to be crawled.
-3. Drop an `.indexnow-key` file in this directory and the build also emits its verification file into
+4. Drop an `.indexnow-key` file in this directory and the build also emits its verification file into
    `dist/fee/ebay/` for IndexNow.
+
+`worker.mjs` exists for one reason: the assets layer answers `/fee/ebay/` with a **307**, and a
+temporary redirect is the wrong signal for a URL that never changes. The worker intercepts only the
+trailing-slash form (`run_worker_first = ["/fee/ebay/*"]`), returns a 301, and hands everything else
+to `env.ASSETS`.
 
 ## Indexing
 

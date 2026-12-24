@@ -57,6 +57,27 @@ ok("the IndexNow key file, when present, is published and matches its source", (
 const tool = read("fee/ebay/index.html");
 const sitemap = read("fee/ebay/sitemap.xml");
 
+/* ---------- redirect shape, straight from the worker ---------- */
+const worker = (await import("../worker.mjs")).default;
+const passthrough = () => new Response("asset", { status: 200 });
+const slashRes = await worker.fetch(new Request("https://etool007.com/fee/ebay/?from=ad"), {
+  ASSETS: { fetch: passthrough },
+});
+const cleanRes = await worker.fetch(new Request("https://etool007.com/fee/ebay"), {
+  ASSETS: { fetch: passthrough },
+});
+const cleanText = await cleanRes.text();
+
+ok("a trailing slash answers 301, not the assets layer's 307", () => {
+  assert.equal(slashRes.status, 301);
+  assert.equal(slashRes.headers.get("location"), "https://etool007.com/fee/ebay?from=ad");
+});
+
+ok("the slashless URL and every asset request go straight to the assets", () => {
+  assert.equal(cleanRes.status, 200);
+  assert.equal(cleanText, "asset");
+});
+
 /* ---------- one h1 per page ---------- */
 const htmlFiles = [];
 (function walk(dir) {
