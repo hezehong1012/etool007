@@ -47,8 +47,8 @@ a:hover { text-decoration: underline; }
   top: 0;
   z-index: 20;
 }
-.header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); font-size: 1.05rem; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); font-size: .98rem; }
 .brand:hover { text-decoration: none; }
 .brand-mark {
   width: 34px; height: 34px; border-radius: 9px;
@@ -58,10 +58,11 @@ a:hover { text-decoration: underline; }
 .site-nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .site-nav a {
   color: var(--body);
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: 8px;
-  font-size: .94rem;
+  font-size: .9rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 .site-nav a:hover { background: var(--blue-soft); color: var(--blue); text-decoration: none; }
 .lang-switcher { display: flex; gap: 4px; flex-wrap: wrap; }
