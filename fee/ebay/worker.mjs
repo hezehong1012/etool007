@@ -7,6 +7,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    /* robots.txt has to answer 200 at the host root: crawlers read it before anything else, and a
+       redirecting or missing robots.txt is reported as a site-level blocking issue. The file lives
+       with the tool, so this one path is re-pointed at it instead of being served from the apex. */
+    if (url.pathname === "/robots.txt") {
+      return env.ASSETS.fetch(new URL("/fee/ebay/robots.txt", url));
+    }
+
     if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
       url.pathname = url.pathname.replace(/\/+$/, "") || "/";
       return new Response(null, {

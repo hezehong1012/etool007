@@ -9,7 +9,9 @@ main = "worker.mjs"
 # The apex root ("/") belongs to whatever serves the navigation page, so the two can be deployed
 # independently and neither can knock the other's route out.
 routes = [
-  { pattern = "etool007.com/fee/ebay*", zone_name = "etool007.com" }
+  { pattern = "etool007.com/fee/ebay*", zone_name = "etool007.com" },
+  # One host-root exception, crawler-critical: /robots.txt must answer 200 on the apex itself.
+  { pattern = "etool007.com/robots.txt", zone_name = "etool007.com" }
 ]
 
 [assets]
@@ -17,9 +19,9 @@ directory = "./dist"
 # The build emits dist/fee/ebay/index.html, so the route above resolves to that file.
 binding = "ASSETS"
 # Only the trailing-slash form needs the worker; everything else is served straight from the assets.
-run_worker_first = ["/fee/ebay/*"]
+run_worker_first = ["/fee/ebay/*", "/robots.txt"]
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
 
-# Not served by this worker (it has no route at the zone root): /robots.txt and a root sitemap.
-# Submit the sitemap that ships with the page instead: https://etool007.com/fee/ebay/sitemap.xml
+# /robots.txt is the single root path this worker answers (it maps to dist/fee/ebay/robots.txt).
+# Submit the sitemap that ships with the page: https://etool007.com/fee/ebay/sitemap.xml
