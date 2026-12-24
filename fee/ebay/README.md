@@ -111,3 +111,45 @@ self-referencing. Two warnings are localhost artifacts (`http` scheme, canonical
 the third, a 24.4% unique-word ratio, comes from the 18-row rate table repeating "the first $X at Y%"
 and is expected for this page type.
 
+
+## Rates are data, the engine calculates
+
+`rates/` holds one file per market, `rates/us.js` today. A market file carries everything that can
+differ between eBay sites: currency and number formatting, the per-order rule, the extra fee layers
+(`regulatory`, `vatOnFees`), the good-standing discount, the international rule and the category
+schedules. `fees.js` imports the market and does the arithmetic; `money()` prints in that market's
+currency.
+
+Adding a market is a data change plus its own page, not a change to the engine. Do **not** build a
+country × category matrix — that is the scaled-content shape; one page per market, each with a block
+of content the other markets do not have.
+
+`node build.mjs` copies every `*.js` in `rates/` to `dist/fee/ebay/rates/`, because the browser
+imports them; a missing copy breaks `app.js` silently (the page keeps its server-rendered numbers and
+nothing reacts). `tests/check.mjs` asserts the files are there.
+
+## Fee layers
+
+`quote()` returns `layers`: `platform` (final value fee, per-order fee, international fee, ad fee),
+`compliance` (a regulatory operating fee, charged on the sale), `tax` (VAT or GST charged on eBay's
+own fees), `payment` (a processor percentage plus fixed charge for money taken outside eBay), and
+`other` (the seller's free-text bucket). On eBay.com only `platform` and `other` are non-zero, so the
+result card is unchanged; the other layers appear as their own rows when a market fills them in.
+
+## Reverse solving
+
+`priceForProfit(input, target)` and `priceForMargin(input, targetMargin)` solve the listing price back
+from a target, the same bisection shape as `breakEvenItemPrice`. Margin is profit over what the buyer
+pays, so a target near the ceiling of the fee structure has no answer and returns `null` — the page
+says "not reachable at any price" rather than inventing a number.
+
+## Ad slots
+
+Three slots, all inside the reading flow and **below** the calculator:
+`after-rates` (970×90 / 728×90 / 320×100), `after-examples` (336×280 / 300×250), `after-faq`
+(970×250 / 728×90 / 320×100).
+
+Empty slots are `display: none`, so nothing is held open and no gap shows; once a unit is inserted the
+slot reserves the height it needs, so filling one cannot shift the answer. Rules: nothing above the
+result card, nothing between the form and its numbers, at most three slots, and no ad markup that
+pretends to be content. `tests/check.mjs` enforces the positions and the empty-collapse rule.
