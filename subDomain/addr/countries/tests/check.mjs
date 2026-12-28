@@ -107,6 +107,23 @@ for (const c of COUNTRIES) {
   }
 }
 
+/* 3.5 前端脚本里的数据根路径必须是本国前缀
+   （历史事故：uk 的 address-gen.js 里 BASE 被复制成 "/us"，页面初始化直接 404） */
+const OTHER_ROOTS = COUNTRIES.map((x) => x.code).concat(FORBIDDEN_ROOTS);
+for (const c of COUNTRIES) {
+  const toolsDir = path.join(OUT_DIR, c.code, "tools");
+  for (const f of fs.readdirSync(toolsDir)) {
+    if (!f.endsWith(".js")) continue;
+    const src = readText(path.join(toolsDir, f));
+    for (const other of OTHER_ROOTS) {
+      if (other === c.code) continue;
+      const needles = ['"/' + other + "/", "'/" + other + "/", "`/" + other + "/"];
+      assert(!needles.some((n) => src.includes(n)),
+        `${c.code}/tools/${f} must not reference /${other}/`);
+    }
+  }
+}
+
 /* 4. wrangler 路由与注册表一致（新增国家忘加路由 -> 直接失败） */
 const toml = readText(WRANGLER);
 for (const c of COUNTRIES) {

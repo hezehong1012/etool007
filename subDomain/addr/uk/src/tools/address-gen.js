@@ -5,7 +5,7 @@ import {
 } from "./gen-core.js";
 import { renderCard } from "./card-view.js";
 
-const BASE = "/us";
+const BASE = "/uk";
 
 const T = window.__I18N__ || {
   js: {
