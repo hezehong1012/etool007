@@ -1,0 +1,15 @@
+[
+ {
+  "file": "laposte-hexasmal.csv",
+  "title": "Base officielle des codes postaux (La Poste / data.gouv.fr)",
+  "rows": 39193,
+  "used_rows": 6187,
+  "excluded_postcodes": 141,
+  "bytes": 1555485,
+  "sha256": "f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22",
+  "download": "https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/raw",
+  "landing": "https://www.data.gouv.fr/datasets/base-officielle-des-codes-postaux",
+  "built_at": "2026-12-27",
+  "note": "39 192 lignes de données ; chaque ligne = un couple commune × code postal. Les codes postaux multi-communes sont résolus en gardant la ligne sans Ligne_5 la plus ancienne. Les codes postaux rattachés à une collectivité d'outre-mer hors département (975, 977, 978, 984, 986, 987, 988) sont exclus."
+ }
+]

@@ -1,0 +1,12 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.wrangler/
+
+# 原始数据（体积大，按 scripts/build_data.py 里的 URL 重新下载即可）
+data/raw/
+
+# 系统/编辑器杂项
+.DS_Store
+Thumbs.db
+*.log

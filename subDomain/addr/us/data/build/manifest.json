@@ -1,0 +1,40 @@
+[
+ {
+  "file": "tab20_zcta520_place20_natl.txt",
+  "title": "2020 ZCTA5 × Place 关系表（全国）",
+  "url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html",
+  "download": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_place20_natl.txt",
+  "license": "U.S. Census Bureau 公开数据（美国联邦政府作品，公共领域）",
+  "note": "竖线分隔，UTF-8，含表头。行号为物理行（表头算第 1 行）；GEOID_ZCTA5_20 为空的行表示该 place 面积不落在任何 ZCTA 内，构建时跳过。城市名取同州内 AREALAND_PART 最大的 place，并去掉 city/town/CDP 等法定后缀；若该 ZCTA 不落在同州的任何 place 内（多为乡村或跨州 ZCTA，GEOID_PLACE_20 为空或州前缀不一致），则用所属县名代替，记录里 place 行号记为 0。",
+  "bytes": 9811563,
+  "sha256": "698a5dad71ed419411677d0ffd8ecd9331067f59c472cdd239b92c12f698285d",
+  "rows": 82880,
+  "used_rows": 81985,
+  "built_at": "2026-12-27"
+ },
+ {
+  "file": "tab20_zcta520_county20_natl.txt",
+  "title": "2020 ZCTA5 × County 关系表（全国）",
+  "url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html",
+  "download": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
+  "license": "U.S. Census Bureau 公开数据（美国联邦政府作品，公共领域）",
+  "note": "竖线分隔，UTF-8，含表头。行号为物理行。州与县取 AREALAND_PART 最大的县（GEOID_COUNTY_20 前 2 位即州 FIPS）。",
+  "bytes": 6821287,
+  "sha256": "3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf",
+  "rows": 47863,
+  "used_rows": 46960,
+  "built_at": "2026-12-27"
+ },
+ {
+  "file": "data/curated/*.json",
+  "title": "策展人名与街区素材（姓氏・男女名・街道名・州区号）",
+  "url": "",
+  "download": "",
+  "license": "运营者手工整理（见 data/curated/README.md）",
+  "note": "电话号码使用北美保留的虚构号段 555-0100～555-0199，不对应真实线路。",
+  "bytes": 4809,
+  "sha256": "",
+  "rows": null,
+  "built_at": "2026-12-27"
+ }
+]

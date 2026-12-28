@@ -2,9 +2,18 @@ name = "jp-address-generator"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# 日本は四本の顶级 URL（/jp/ /en/ /zh-cn/ /zh-tw/）を持つ。
+# いずれも公開・収録済みで凍結対象なので、この八本は削らない・狭めない。
+# /* は hub、/us /uk /fr … は addr-countries の担当。
 routes = [
-  { pattern = "addr.etool007.com", zone_name = "etool007.com" },
-  { pattern = "addr.etool007.com/*", zone_name = "etool007.com" }
+  { pattern = "addr.etool007.com/jp", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/jp/*", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/en", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/en/*", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/zh-cn", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/zh-cn/*", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/zh-tw", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/zh-tw/*", zone_name = "etool007.com" }
 ]
 
 [assets]

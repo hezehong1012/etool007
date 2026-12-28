@@ -5,7 +5,7 @@ import { langPath } from "../i18n/index.js";
 export function buildHome(sampleHtml, lang) {
   const t = lang.dict;
   const h = t.home;
-  const sourcesPath = langPath(lang.slug, "sources");
+  const sourcesPath = langPath(lang, "sources");
   const countOpts = [1, 5, 10, 20].map((n) =>
     `<option value="${n}"${n === 5 ? " selected" : ""}>${n}${h.countUnit}</option>`
   ).join("");
@@ -99,11 +99,11 @@ export function buildHome(sampleHtml, lang) {
 
   return {
     view: "home",
-    path: langPath(lang.slug, "home"),
+    path: langPath(lang, "home"),
     title: h.title,
     description: h.description,
     content,
-    scripts: ["/tools/gen-core.js", "/tools/card-view.js", "/tools/address-gen.js"],
+    scripts: ["/jp/tools/gen-core.js", "/jp/tools/card-view.js", "/jp/tools/address-gen.js"],
     jsonld: {
       "@context": "https://schema.org",
       "@type": "WebApplication",

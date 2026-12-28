@@ -1,0 +1,15 @@
+name = "addr-hub"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# hub 负责根级资源 + 旧 URL 的 301。
+# 这里故意只写一条 /*：Cloudflare 按「最长前缀优先」匹配，
+# /jp/* 与 /us/* 会先命中各自的单元，剩下的才落到 hub。
+routes = [
+  { pattern = "addr.etool007.com/*", zone_name = "etool007.com" }
+]
+
+[assets]
+directory = "./dist"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

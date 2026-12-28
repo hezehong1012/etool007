@@ -1,0 +1,22 @@
+{
+  "types": [
+    "rue", "avenue", "boulevard", "place", "impasse", "chemin", "allée",
+    "route", "quai", "cours", "square", "passage", "résidence", "villa",
+    "sentier", "ruelle"
+  ],
+  "names": [
+    "de la République", "Victor Hugo", "Jean Jaurès", "de la Gare", "des Écoles",
+    "du Moulin", "de la Mairie", "des Lilas", "des Roses", "du Général de Gaulle",
+    "Pasteur", "de Verdun", "des Champs", "de Paris", "du Stade", "de l'Église",
+    "de la Fontaine", "des Acacias", "du Château", "de la Poste", "Nationale",
+    "de la Liberté", "des Peupliers", "du Marché", "de la Forêt", "des Tilleuls",
+    "du Pont", "de la Plage", "des Vignes", "du Bois", "de la Croix", "des Alpes",
+    "du Soleil", "des Cèdres", "de la Montagne", "des Sources", "du Lavoir",
+    "de la Prairie", "des Hirondelles", "du Commerce", "de Bretagne", "de Normandie",
+    "de Provence", "des Fleurs", "du Lac", "de la Colline", "des Pins",
+    "de la Vallée", "du Port", "de la Paix", "des Jardins", "du 8 Mai 1945",
+    "du 11 Novembre", "de la Résistance", "des Frères Lumière", "Marie Curie",
+    "Jules Ferry", "Émile Zola", "Voltaire", "Molière", "du Chanoine Kir"
+  ],
+  "unitPrefixes": ["Apt", "Bât."]
+}

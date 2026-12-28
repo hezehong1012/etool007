@@ -3,6 +3,9 @@ node_modules/
 dist/
 .wrangler/
 
+# 原始数据（体积大；按 data/build/manifest.json 里的 download 字段重新下载即可）
+data/raw/
+
 # 系统/编辑器杂项
 .DS_Store
 Thumbs.db

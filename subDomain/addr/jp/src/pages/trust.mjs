@@ -10,7 +10,7 @@ function esc(s) {
 export function buildTrust(manifest, lang) {
   const t = lang.dict.trust;
   const [ken, rome, curated] = manifest;
-  const sourcesPath = langPath(lang.slug, "sources");
+  const sourcesPath = langPath(lang, "sources");
 
   const lineNo = ken.used_rows > 37129 ? "37129" : "1";
   const usedRows = `${ken.rows.toLocaleString()}（${t.sources.rowUsed} ${ken.used_rows.toLocaleString()}、${t.sources.rowExcluded} ${ken.excluded_rows.toLocaleString()}）`;
@@ -23,7 +23,7 @@ export function buildTrust(manifest, lang) {
 
   const sources = {
     view: "sources",
-    path: langPath(lang.slug, "sources"),
+    path: langPath(lang, "sources"),
     title: t.sources.title,
     description: t.sources.description,
     content: `
@@ -62,7 +62,7 @@ export function buildTrust(manifest, lang) {
 
   const about = {
     view: "about",
-    path: langPath(lang.slug, "about"),
+    path: langPath(lang, "about"),
     title: t.about.title,
     description: t.about.description,
     content: `
@@ -88,9 +88,10 @@ export function buildTrust(manifest, lang) {
 
   const privacy = {
     view: "privacy",
-    path: langPath(lang.slug, "privacy"),
+    path: langPath(lang, "privacy"),
     title: t.privacy.title,
     description: t.privacy.description,
+    noindex: true,
     content: `
 <h1>${t.privacy.h1}</h1>
 ${privacySections}

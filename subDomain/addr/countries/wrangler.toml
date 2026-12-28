@@ -1,0 +1,22 @@
+name = "addr-countries"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# 除日本以外的所有国家共用一个 Worker。
+# 资产目录由 scripts/build-countries.mjs 合并生成（每个国家的输出已带 /{cc}/ 前缀）。
+# Cloudflare 按「最具体路由优先」匹配：/us/* 比 hub 的 /* 具体，所以落到这里。
+# 绝不出现 /jp /en /zh-cn /zh-tw：那四个顶级路径属日本，已收录并冻结。
+# 新增国家：这里加两条 + countries/src/countries.mjs 加一行 + 跑合并脚本。
+routes = [
+  { pattern = "addr.etool007.com/us", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/us/*", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/uk", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/uk/*", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/fr", zone_name = "etool007.com" },
+  { pattern = "addr.etool007.com/fr/*", zone_name = "etool007.com" }
+]
+
+[assets]
+directory = "./dist"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

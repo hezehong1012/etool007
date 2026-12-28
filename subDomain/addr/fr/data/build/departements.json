@@ -1,0 +1,507 @@
+[
+ {
+  "c": "01",
+  "name": "Ain",
+  "n": 60
+ },
+ {
+  "c": "02",
+  "name": "Aisne",
+  "n": 69
+ },
+ {
+  "c": "03",
+  "name": "Allier",
+  "n": 44
+ },
+ {
+  "c": "04",
+  "name": "Alpes-de-Haute-Provence",
+  "n": 47
+ },
+ {
+  "c": "05",
+  "name": "Hautes-Alpes",
+  "n": 30
+ },
+ {
+  "c": "06",
+  "name": "Alpes-Maritimes",
+  "n": 63
+ },
+ {
+  "c": "07",
+  "name": "Ardèche",
+  "n": 52
+ },
+ {
+  "c": "08",
+  "name": "Ardennes",
+  "n": 38
+ },
+ {
+  "c": "09",
+  "name": "Ariège",
+  "n": 30
+ },
+ {
+  "c": "10",
+  "name": "Aube",
+  "n": 42
+ },
+ {
+  "c": "11",
+  "name": "Aude",
+  "n": 48
+ },
+ {
+  "c": "12",
+  "name": "Aveyron",
+  "n": 56
+ },
+ {
+  "c": "13",
+  "name": "Bouches-du-Rhône",
+  "n": 127
+ },
+ {
+  "c": "14",
+  "name": "Calvados",
+  "n": 88
+ },
+ {
+  "c": "15",
+  "name": "Cantal",
+  "n": 33
+ },
+ {
+  "c": "16",
+  "name": "Charente",
+  "n": 51
+ },
+ {
+  "c": "17",
+  "name": "Charente-Maritime",
+  "n": 79
+ },
+ {
+  "c": "18",
+  "name": "Cher",
+  "n": 38
+ },
+ {
+  "c": "19",
+  "name": "Corrèze",
+  "n": 44
+ },
+ {
+  "c": "21",
+  "name": "Côte-d'Or",
+  "n": 59
+ },
+ {
+  "c": "22",
+  "name": "Côtes-d'Armor",
+  "n": 78
+ },
+ {
+  "c": "23",
+  "name": "Creuse",
+  "n": 35
+ },
+ {
+  "c": "24",
+  "name": "Dordogne",
+  "n": 61
+ },
+ {
+  "c": "25",
+  "name": "Doubs",
+  "n": 70
+ },
+ {
+  "c": "26",
+  "name": "Drôme",
+  "n": 50
+ },
+ {
+  "c": "27",
+  "name": "Eure",
+  "n": 83
+ },
+ {
+  "c": "28",
+  "name": "Eure-et-Loir",
+  "n": 35
+ },
+ {
+  "c": "29",
+  "name": "Finistère",
+  "n": 89
+ },
+ {
+  "c": "2A",
+  "name": "Corse-du-Sud",
+  "n": 59
+ },
+ {
+  "c": "2B",
+  "name": "Haute-Corse",
+  "n": 51
+ },
+ {
+  "c": "30",
+  "name": "Gard",
+  "n": 83
+ },
+ {
+  "c": "31",
+  "name": "Haute-Garonne",
+  "n": 70
+ },
+ {
+  "c": "32",
+  "name": "Gers",
+  "n": 45
+ },
+ {
+  "c": "33",
+  "name": "Gironde",
+  "n": 99
+ },
+ {
+  "c": "34",
+  "name": "Hérault",
+  "n": 80
+ },
+ {
+  "c": "35",
+  "name": "Ille-et-Vilaine",
+  "n": 80
+ },
+ {
+  "c": "36",
+  "name": "Indre",
+  "n": 33
+ },
+ {
+  "c": "37",
+  "name": "Indre-et-Loire",
+  "n": 41
+ },
+ {
+  "c": "38",
+  "name": "Isère",
+  "n": 98
+ },
+ {
+  "c": "39",
+  "name": "Jura",
+  "n": 36
+ },
+ {
+  "c": "40",
+  "name": "Landes",
+  "n": 50
+ },
+ {
+  "c": "41",
+  "name": "Loir-et-Cher",
+  "n": 31
+ },
+ {
+  "c": "42",
+  "name": "Loire",
+  "n": 77
+ },
+ {
+  "c": "43",
+  "name": "Haute-Loire",
+  "n": 48
+ },
+ {
+  "c": "44",
+  "name": "Loire-Atlantique",
+  "n": 83
+ },
+ {
+  "c": "45",
+  "name": "Loiret",
+  "n": 59
+ },
+ {
+  "c": "46",
+  "name": "Lot",
+  "n": 31
+ },
+ {
+  "c": "47",
+  "name": "Lot-et-Garonne",
+  "n": 44
+ },
+ {
+  "c": "48",
+  "name": "Lozère",
+  "n": 28
+ },
+ {
+  "c": "49",
+  "name": "Maine-et-Loire",
+  "n": 69
+ },
+ {
+  "c": "50",
+  "name": "Manche",
+  "n": 75
+ },
+ {
+  "c": "51",
+  "name": "Marne",
+  "n": 45
+ },
+ {
+  "c": "52",
+  "name": "Haute-Marne",
+  "n": 31
+ },
+ {
+  "c": "53",
+  "name": "Mayenne",
+  "n": 43
+ },
+ {
+  "c": "54",
+  "name": "Meurthe-et-Moselle",
+  "n": 107
+ },
+ {
+  "c": "55",
+  "name": "Meuse",
+  "n": 29
+ },
+ {
+  "c": "56",
+  "name": "Morbihan",
+  "n": 76
+ },
+ {
+  "c": "57",
+  "name": "Moselle",
+  "n": 114
+ },
+ {
+  "c": "58",
+  "name": "Nièvre",
+  "n": 45
+ },
+ {
+  "c": "59",
+  "name": "Nord",
+  "n": 250
+ },
+ {
+  "c": "60",
+  "name": "Oise",
+  "n": 95
+ },
+ {
+  "c": "61",
+  "name": "Orne",
+  "n": 45
+ },
+ {
+  "c": "62",
+  "name": "Pas-de-Calais",
+  "n": 150
+ },
+ {
+  "c": "63",
+  "name": "Puy-de-Dôme",
+  "n": 97
+ },
+ {
+  "c": "64",
+  "name": "Pyrénées-Atlantiques",
+  "n": 55
+ },
+ {
+  "c": "65",
+  "name": "Hautes-Pyrénées",
+  "n": 44
+ },
+ {
+  "c": "66",
+  "name": "Pyrénées-Orientales",
+  "n": 64
+ },
+ {
+  "c": "67",
+  "name": "Bas-Rhin",
+  "n": 96
+ },
+ {
+  "c": "68",
+  "name": "Haut-Rhin",
+  "n": 90
+ },
+ {
+  "c": "69",
+  "name": "Rhône",
+  "n": 92
+ },
+ {
+  "c": "70",
+  "name": "Haute-Saône",
+  "n": 30
+ },
+ {
+  "c": "71",
+  "name": "Saône-et-Loire",
+  "n": 64
+ },
+ {
+  "c": "72",
+  "name": "Sarthe",
+  "n": 46
+ },
+ {
+  "c": "73",
+  "name": "Savoie",
+  "n": 58
+ },
+ {
+  "c": "74",
+  "name": "Haute-Savoie",
+  "n": 59
+ },
+ {
+  "c": "75",
+  "name": "Paris",
+  "n": 21
+ },
+ {
+  "c": "76",
+  "name": "Seine-Maritime",
+  "n": 91
+ },
+ {
+  "c": "77",
+  "name": "Seine-et-Marne",
+  "n": 121
+ },
+ {
+  "c": "78",
+  "name": "Yvelines",
+  "n": 100
+ },
+ {
+  "c": "79",
+  "name": "Deux-Sèvres",
+  "n": 42
+ },
+ {
+  "c": "80",
+  "name": "Somme",
+  "n": 83
+ },
+ {
+  "c": "81",
+  "name": "Tarn",
+  "n": 49
+ },
+ {
+  "c": "82",
+  "name": "Tarn-et-Garonne",
+  "n": 33
+ },
+ {
+  "c": "83",
+  "name": "Var",
+  "n": 73
+ },
+ {
+  "c": "84",
+  "name": "Vaucluse",
+  "n": 60
+ },
+ {
+  "c": "85",
+  "name": "Vendée",
+  "n": 65
+ },
+ {
+  "c": "86",
+  "name": "Vienne",
+  "n": 50
+ },
+ {
+  "c": "87",
+  "name": "Haute-Vienne",
+  "n": 50
+ },
+ {
+  "c": "88",
+  "name": "Vosges",
+  "n": 53
+ },
+ {
+  "c": "89",
+  "name": "Yonne",
+  "n": 57
+ },
+ {
+  "c": "90",
+  "name": "Territoire de Belfort",
+  "n": 23
+ },
+ {
+  "c": "91",
+  "name": "Essonne",
+  "n": 86
+ },
+ {
+  "c": "92",
+  "name": "Hauts-de-Seine",
+  "n": 37
+ },
+ {
+  "c": "93",
+  "name": "Seine-Saint-Denis",
+  "n": 41
+ },
+ {
+  "c": "94",
+  "name": "Val-de-Marne",
+  "n": 45
+ },
+ {
+  "c": "95",
+  "name": "Val-d'Oise",
+  "n": 77
+ },
+ {
+  "c": "971",
+  "name": "Guadeloupe",
+  "n": 33
+ },
+ {
+  "c": "972",
+  "name": "Martinique",
+  "n": 30
+ },
+ {
+  "c": "973",
+  "name": "Guyane",
+  "n": 25
+ },
+ {
+  "c": "974",
+  "name": "La Réunion",
+  "n": 37
+ },
+ {
+  "c": "976",
+  "name": "Mayotte",
+  "n": 11
+ }
+]
