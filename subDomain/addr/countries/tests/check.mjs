@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { COUNTRIES, FORBIDDEN_ROOTS, FORBIDDEN_FILES, OUT_DIR, SITE } from "../src/countries.mjs";
+import { COUNTRIES, FORBIDDEN_ROOTS, FORBIDDEN_FILES, OUT_DIR, SITE, NAV } from "../src/countries.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -79,7 +79,10 @@ for (const c of COUNTRIES) {
       assert(href.startsWith("/" + c.code + "/"), `${urlPath} asset inside /${c.code}/: ${href}`);
       assert(!forbiddenForeign(c.code, href), `${urlPath} asset not in another country: ${href}`);
     }
+    // 链接允许页脚的多国导航（NAV 白名单），其余不得跨到别的国家
+    const navPaths = new Set(NAV.map((n) => n.path));
     for (const m of html.matchAll(/<a href="(\/[^"#?]*)"/g)) {
+      if (navPaths.has(m[1])) continue;
       assert(!forbiddenForeign(c.code, m[1]), `${urlPath} link not jumping to another country: ${m[1]}`);
     }
 

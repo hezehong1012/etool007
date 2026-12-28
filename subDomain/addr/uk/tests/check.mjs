@@ -58,7 +58,10 @@ for (const lang of LANGS) {
       assert(!/noindex/i.test(html), "no noindex " + p);
     }
     assert(/<link rel="stylesheet" href="\/uk\/style\.css">/.test(html), "stylesheet /uk/ " + p);
-    assert(!/\/us\//.test(html), "no leftover /us/ path " + p);
+    // 页脚的多国导航合法地带别国路径；先摘掉这一整块再做「无残留」检查
+    const withoutNav = html.replace(/<div class="container footer-countries">[\s\S]*?<\/nav>\s*<\/div>/g, "");
+    assert(!/\/us\//.test(withoutNav), "no leftover /us/ path " + p);
+    assert(/<div class="container footer-countries">/.test(html), "footer countries nav present " + p);
     const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     if (ld) { let ok = true; try { JSON.parse(ld[1]); } catch { ok = false; } assert(ok, "jsonld parse " + p); }
   }

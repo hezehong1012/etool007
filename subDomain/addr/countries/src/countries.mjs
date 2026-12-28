@@ -23,3 +23,19 @@ export const FORBIDDEN_ROOTS = ["jp", "en", "zh-cn", "zh-tw"];
 export const FORBIDDEN_FILES = ["robots.txt", "sitemap-index.xml"];
 
 export const OUT_DIR = path.join(ADDR, "countries", "dist");
+
+/* 站内「其他地址工具」导航（页脚）。各国家单元构建时读这一份，避免三处各写一套漂移。
+   注意：jp 只是出链目标，日本簇的页面与路由一律不动。
+   新增国家 = 在这里加一行；语言名称缺某个语言时回落到 en。 */
+export const NAV = [
+  { path: "/us/", label: { en: "United States", fr: "États-Unis" } },
+  { path: "/uk/", label: { en: "United Kingdom", fr: "Royaume-Uni" } },
+  { path: "/fr/", label: { en: "France", fr: "France" } },
+  { path: "/jp/", label: { en: "Japan (Japanese)", fr: "Japon (japonais)" } },
+];
+
+/** 导航块的标题，按语言取 */
+export const NAV_LABEL = {
+  en: "Other address tools",
+  fr: "Autres générateurs d’adresses",
+};

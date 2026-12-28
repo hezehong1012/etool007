@@ -11,6 +11,7 @@ import { buildTrust } from "./src/pages/trust.mjs";
 import {
   LANGS, INDEXABLE_VIEWS, alternates, langPath, SITE, COUNTRY_PATH,
 } from "./src/i18n/index.js";
+import { NAV, NAV_LABEL } from "../countries/src/countries.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(__dirname, "src");
@@ -69,6 +70,13 @@ function buildSampleHtml(lang) {
   }).join("");
 }
 
+/* 页脚「其他地址工具」：把各国工具连成簇，避免孤岛页 */
+function countriesNav(lang) {
+  const links = NAV.map((n) =>
+    `<a href="${n.path}">${esc(n.label[lang.code] || n.label.en)}</a>`).join("\n      ");
+  return { label: esc(NAV_LABEL[lang.code] || NAV_LABEL.en), links };
+}
+
 function navMarkup(lang) {
   const d = lang.dict.layout;
   const views = [
@@ -103,6 +111,8 @@ function renderPage(page, lang) {
     .join("\n");
   const scripts = dictScript + (modules ? "\n" + modules : "");
 
+  const cn = countriesNav(lang);
+
   const map = {
     "{{htmlLang}}": lang.htmlLang,
     "{{robots}}": robots,
@@ -118,6 +128,8 @@ function renderPage(page, lang) {
     "{{nav}}": navMarkup(lang),
     "{{footerNote}}": d.footerNote,
     "{{footerBottom}}": d.footerBottom,
+    "{{countriesLabel}}": cn.label,
+    "{{countriesLinks}}": cn.links,
     "{{content}}": page.content.trim(),
     "{{scripts}}": scripts,
   };
