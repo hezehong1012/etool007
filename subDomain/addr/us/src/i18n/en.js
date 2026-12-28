@@ -216,7 +216,8 @@ const dict = {
 
   js: {
     randomState: "Random (all states)",
-    stateCount: "{name} ({n})",
+    stateMeta: "{n} ZCTAs",
+    noMatch: "No matching state",
     copied: "Copied",
     genFail: "Generation failed: ",
     initFail: "Initialization failed: ",

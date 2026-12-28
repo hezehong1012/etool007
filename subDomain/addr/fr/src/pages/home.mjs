@@ -33,7 +33,19 @@ export function buildHome(sampleHtml, lang) {
     <div class="control-grid">
       <div class="control">
         <label for="state-select">${h.stateLabel}</label>
-        <select id="state-select"></select>
+        <div class="combo">
+          <input type="text" id="state-select" class="combo-input" role="combobox"
+            aria-expanded="false" aria-controls="state-list" aria-autocomplete="list"
+            autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span class="combo-caret" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"
+              fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <div class="combo-pop" id="state-pop" hidden>
+            <ul class="combo-list" id="state-list" role="listbox" aria-label="${h.stateLabel}"></ul>
+            <p class="combo-empty" id="state-empty" hidden></p>
+          </div>
+        </div>
       </div>
       <div class="control">
         <label for="gender-select">${h.genderLabel}</label>

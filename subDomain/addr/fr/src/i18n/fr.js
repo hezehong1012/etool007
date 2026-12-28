@@ -211,7 +211,8 @@ const dict = {
 
   js: {
     randomState: "Aléatoire (tous les départements)",
-    stateCount: "{name} ({n} codes postaux)",
+    stateMeta: "{n} codes postaux",
+    noMatch: "Aucun département ne correspond",
     copied: "Copié",
     genFail: "Échec de la génération : ",
     initFail: "Échec de l'initialisation : ",

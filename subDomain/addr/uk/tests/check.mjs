@@ -57,7 +57,7 @@ for (const lang of LANGS) {
     } else {
       assert(!/noindex/i.test(html), "no noindex " + p);
     }
-    assert(/<link rel="stylesheet" href="\/uk\/style\.css">/.test(html), "stylesheet /uk/ " + p);
+    assert(/<link rel="stylesheet" href="\/uk\/style\.css(?:\?v=[0-9a-f]+)?">/.test(html), "stylesheet /uk/ " + p);
     // 页脚的多国导航合法地带别国路径；先摘掉这一整块再做「无残留」检查
     const withoutNav = html.replace(/<div class="container footer-countries">[\s\S]*?<\/nav>\s*<\/div>/g, "");
     assert(!/\/us\//.test(withoutNav), "no leftover /us/ path " + p);

@@ -192,7 +192,8 @@ const dict = {
 
   js: {
     randomState: "Random (all postcode areas)",
-    stateCount: "{name} ({n} postcodes)",
+    stateMeta: "{n} postcodes",
+    noMatch: "No matching postcode area",
     copied: "Copied",
     genFail: "Generation failed: ",
     initFail: "Initialization failed: ",

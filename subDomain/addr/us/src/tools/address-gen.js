@@ -4,12 +4,15 @@ import {
   makeRng, generateMany, toPlainText, toExportJSON,
 } from "./gen-core.js";
 import { renderCard } from "./card-view.js";
+import { mountCombo } from "./combobox.js";
+import { REGION_ORDER, groupOf } from "./regions.js";
 
 const BASE = "/us";
 
 const T = window.__I18N__ || {
   js: {
-    randomState: "Random (all states)", stateCount: "{name} ({n})",
+    randomState: "Random (all states)", stateMeta: "{n} ZCTAs",
+    noMatch: "No matching state",
     copied: "Copied", genFail: "Generation failed: ", initFail: "Initialization failed: ",
   },
   card: { badge: "ZCTA file line {n}", badgeCounty: "County file line {n}", copy: "Copy" },
@@ -63,7 +66,7 @@ function chooseWeightedState() {
 
 function readOpts() {
   return {
-    state: els.state.value,
+    state: els.state.dataset.code || "random",
     gender: els.gender.value,
     count: parseInt(els.count.value, 10),
     withName: els.name.checked,
@@ -184,11 +187,28 @@ async function init() {
   for (const s of states) stateNames[s.abbr] = s.name;
   assets = { names, streets, stateNames };
 
-  els.state.innerHTML =
-    '<option value="random">' + T.js.randomState + "</option>" +
-    states.map((s) =>
-      '<option value="' + s.c + '">' +
-      T.js.stateCount.replace("{name}", s.name).replace("{n}", s.n) + "</option>").join("");
+  /* 州下拉：可搜索 + 按人口普查区分组（见 tools/regions.js） */
+  const items = states.map((s) => ({
+    value: s.c,
+    label: s.name,
+    meta: T.js.stateMeta.replace("{n}", s.n),
+    abbr: s.abbr,
+    name: s.name,
+  }));
+  const groups = [{ items: [{ value: "random", label: T.js.randomState }] }];
+  for (const region of REGION_ORDER) {
+    const list = items.filter((it) => groupOf(it.abbr) === region)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (list.length) groups.push({ label: region, items: list });
+  }
+  mountCombo({
+    input: els.state,
+    pop: document.getElementById("state-pop"),
+    list: document.getElementById("state-list"),
+    empty: document.getElementById("state-empty"),
+    groups,
+    noMatch: T.js.noMatch,
+  });
   bind();
 }
 

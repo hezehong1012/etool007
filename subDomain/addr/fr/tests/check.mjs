@@ -59,7 +59,7 @@ for (const lang of LANGS) {
     } else {
       assert(!/noindex/i.test(html), "no noindex " + p);
     }
-    assert(/<link rel="stylesheet" href="\/fr\/style\.css">/.test(html), "stylesheet /fr/ " + p);
+    assert(/<link rel="stylesheet" href="\/fr\/style\.css(?:\?v=[0-9a-f]+)?">/.test(html), "stylesheet /fr/ " + p);
     const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     if (ld) { let ok = true; try { JSON.parse(ld[1]); } catch { ok = false; } assert(ok, "jsonld parse " + p); }
   }

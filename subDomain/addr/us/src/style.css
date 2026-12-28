@@ -92,6 +92,50 @@ a:hover { text-decoration: underline; }
 }
 .control select:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
 
+/* 地区选择器：可搜索 + 分组（combobox.js） */
+.combo { position: relative; }
+.combo-input {
+  width: 100%;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  appearance: none;
+}
+.combo-input:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+.combo-caret {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  display: flex; color: var(--muted); pointer-events: none;
+}
+.combo-pop {
+  position: absolute; z-index: 40; left: 0; top: calc(100% + 6px);
+  width: min(420px, calc(100vw - 40px));
+  max-height: 46vh; overflow: auto; padding: 6px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .14);
+}
+.combo-list { list-style: none; margin: 0; padding: 0; }
+.combo-group {
+  padding: 10px 10px 4px; font-size: .74rem; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.combo-opt {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); font-size: .95rem;
+}
+.combo-opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-opt-meta { flex: none; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.combo-opt:hover, .combo-opt.is-active { background: var(--blue-soft); }
+.combo-opt.is-selected { color: var(--blue); font-weight: 700; }
+.combo-opt.is-selected .combo-opt-meta { color: var(--blue); }
+.combo-list > .combo-opt:first-child {
+  border-bottom: 1px dashed var(--line); border-radius: 8px 8px 0 0; margin-bottom: 4px;
+}
+.combo-list > .combo-opt:first-child .combo-opt-label { white-space: normal; }
+.combo-empty { margin: 8px 10px 10px; color: var(--muted); font-size: .9rem; }
+
 .toggle-row {
   border: 1px solid var(--line);
   border-radius: 10px;

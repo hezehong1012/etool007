@@ -1,6 +1,7 @@
 /* 静态构建（Node，无依赖）。输出全部落在 dist/fr/：
    本单元只负责 /fr/ 前缀，根级文件（robots.txt、sitemap-index.xml、
    IndexNow key、Search Console 验证文件）由 hub 单元提供。 */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,28 @@ const BUILD_DATA = path.join(__dirname, "data", "build");
 const DIST = path.join(__dirname, "dist");
 const PREFIX = COUNTRY_PATH.replace(/^\//, ""); // "fr"
 const SAMPLE_SEED = 20261227;
+
+/* 静态资源版本号：tools/ 与 style.css 内容一变就变。
+   线上静态资源会被边缘和浏览器缓存，HTML 里不带版本号的话，
+   用户会拿旧 JS 去跑新页面（本单元刚踩过：旧 address-gen.js + 新字典 = 初始化报错）。 */
+function assetVersion() {
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p); else files.push(p);
+    }
+  };
+  walk(path.join(SRC, "tools"));
+  files.push(path.join(SRC, "style.css"));
+  const h = crypto.createHash("sha1");
+  for (const f of files.sort()) {
+    h.update(path.basename(f));
+    h.update(fs.readFileSync(f));
+  }
+  return h.digest("hex").slice(0, 8);
+}
+const ASSET_V = assetVersion();
 
 function read(rel) {
   return fs.readFileSync(path.join(SRC, rel), "utf8");
@@ -105,7 +128,7 @@ function renderPage(page, lang) {
     ? `<script>window.__I18N__=${JSON.stringify({ js: lang.dict.js, card: lang.dict.card })}</script>`
     : "";
   const modules = (page.scripts || [])
-    .map((s) => `<script type="module" src="${s}"></script>`)
+    .map((s) => `<script type="module" src="${s}?v=${ASSET_V}"></script>`)
     .join("\n");
   const scripts = dictScript + (modules ? "\n" + modules : "");
 
@@ -128,6 +151,7 @@ function renderPage(page, lang) {
     "{{footerBottom}}": d.footerBottom,
     "{{countriesLabel}}": cn.label,
     "{{countriesLinks}}": cn.links,
+    "{{styleHref}}": "/" + PREFIX + "/style.css?v=" + ASSET_V,
     "{{content}}": page.content.trim(),
     "{{scripts}}": scripts,
   };
@@ -171,7 +195,7 @@ function writeNotFound() {
     `<!doctype html><html lang="${lang.htmlLang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t.title)}</title>
-<meta name="robots" content="noindex"><link rel="stylesheet" href="/fr/style.css"></head>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="/${PREFIX}/style.css?v=${ASSET_V}"></head>
 <body><main class="container site-main"><p class="muted">404</p><h1>${esc(t.h1)}</h1>
 <p class="lead">${esc(t.lead)}<a href="${langPath(lang, "home")}">${esc(t.backLink)}</a>.</p></main></body></html>`,
     "utf8",

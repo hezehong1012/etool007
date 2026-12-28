@@ -5,11 +5,12 @@
    前置：先跑 node scripts/build-countries.mjs */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { COUNTRIES, FORBIDDEN_ROOTS, FORBIDDEN_FILES, OUT_DIR, SITE, NAV } from "../src/countries.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
+const ADDR_ROOT = path.join(ROOT, "..");   // subDomain/addr，各国单元源码在这里
 const WRANGLER = path.join(ROOT, "wrangler.toml");
 
 let failures = 0;
@@ -74,7 +75,7 @@ for (const c of COUNTRIES) {
     assert(canon === SITE + urlPath, `self canonical ${urlPath} -> ${canon}`);
 
     // 资产与脚本必须在本国前缀下，否则合并后会出现跨单元引用
-    for (const m of html.matchAll(/(?:href|src)="(\/[^"]*\.(?:css|js))"/g)) {
+    for (const m of html.matchAll(/(?:href|src)="(\/[^"?]*\.(?:css|js))(?:\?[^"]*)?"/g)) {
       const href = m[1];
       assert(href.startsWith("/" + c.code + "/"), `${urlPath} asset inside /${c.code}/: ${href}`);
       assert(!forbiddenForeign(c.code, href), `${urlPath} asset not in another country: ${href}`);
@@ -121,6 +122,43 @@ for (const c of COUNTRIES) {
       assert(!needles.some((n) => src.includes(n)),
         `${c.code}/tools/${f} must not reference /${other}/`);
     }
+  }
+}
+
+/* 3.6 地区下拉：三国共用一个可搜索组件，分组必须覆盖本国全部条目
+   （下拉是第一屏主控件，坏掉了页面看起来还是「正常」的，所以必须由回归守住） */
+const comboRef = readText(path.join(ADDR_ROOT, "us", "src", "tools", "combobox.js"));
+for (const c of COUNTRIES) {
+  const f = path.join(ADDR_ROOT, c.code, "src", "tools", "combobox.js");
+  assert(exists(f), `${c.code} ships tools/combobox.js`);
+  if (exists(f)) assert(readText(f) === comboRef, `${c.code} combobox.js is byte-identical to us`);
+}
+
+const DATA_SPEC = {
+  us: { file: "states.json", key: "abbr" },
+  uk: { file: "areas.json", key: "c" },
+  fr: { file: "departements.json", key: "c" },
+};
+
+for (const c of COUNTRIES) {
+  const html = readText(path.join(OUT_DIR, c.code, "index.html"));
+  assert(/<input[^>]*id="state-select"[^>]*role="combobox"/.test(html),
+    `${c.code} state selector is a combobox input`);
+  assert(/id="state-list"[^>]*role="listbox"/.test(html), `${c.code} has a listbox for the selector`);
+
+  const spec = DATA_SPEC[c.code];
+  const rows = JSON.parse(readText(path.join(OUT_DIR, c.code, "data", spec.file)));
+  const regions = await import(
+    pathToFileURL(path.join(ADDR_ROOT, c.code, "src", "tools", "regions.js")).href);
+  const unmapped = rows.filter((r) => !regions.groupOf(r[spec.key]));
+  assert(unmapped.length === 0, `${c.code} every entry maps to a group (unmapped ${unmapped.length})`);
+
+  if (regions.REGION_ORDER) {
+    const used = new Set(rows.map((r) => regions.groupOf(r[spec.key])));
+    assert([...used].every((g) => regions.REGION_ORDER.includes(g)),
+      `${c.code} every used group is declared in REGION_ORDER`);
+    assert(regions.REGION_ORDER.every((g) => used.has(g)),
+      `${c.code} REGION_ORDER has no empty group`);
   }
 }
 

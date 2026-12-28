@@ -4,12 +4,15 @@ import {
   makeRng, generateMany, toPlainText, toExportJSON,
 } from "./gen-core.js";
 import { renderCard } from "./card-view.js";
+import { mountCombo } from "./combobox.js";
+import { REGION_ORDER, groupOf } from "./regions.js";
 
 const BASE = "/fr";
 
 const T = window.__I18N__ || {
   js: {
-    randomState: "Aléatoire (tous les départements)", stateCount: "{name} ({n})",
+    randomState: "Aléatoire (tous les départements)", stateMeta: "{n} codes postaux",
+    noMatch: "Aucun département ne correspond",
     copied: "Copié", genFail: "Échec de la génération : ", initFail: "Échec de l'initialisation : ",
   },
   card: { badge: "ligne {n} du fichier La Poste", badgeCounty: "ligne {n} du fichier La Poste", copy: "Copier" },
@@ -63,7 +66,7 @@ function chooseWeightedDept() {
 
 function readOpts() {
   return {
-    state: els.state.value,
+    state: els.state.dataset.code || "random",
     gender: els.gender.value,
     count: parseInt(els.count.value, 10),
     withName: els.name.checked,
@@ -182,11 +185,27 @@ async function init() {
   depts = deptsJson;
   assets = { names, streets };
 
-  els.state.innerHTML =
-    '<option value="random">' + T.js.randomState + "</option>" +
-    depts.map((s) =>
-      '<option value="' + s.c + '">' +
-      T.js.stateCount.replace("{name}", s.c + " — " + s.name).replace("{n}", s.n) + "</option>").join("");
+  /* 省份下拉：可搜索 + 按大区分组（官方 découpage，见 tools/regions.js） */
+  const items = depts.map((s) => ({
+    value: s.c,
+    label: s.c + " — " + s.name,
+    meta: T.js.stateMeta.replace("{n}", s.n),
+    name: s.name,
+  }));
+  const groups = [{ items: [{ value: "random", label: T.js.randomState }] }];
+  for (const region of REGION_ORDER) {
+    const list = items.filter((it) => groupOf(it.value) === region)
+      .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    if (list.length) groups.push({ label: region, items: list });
+  }
+  mountCombo({
+    input: els.state,
+    pop: document.getElementById("state-pop"),
+    list: document.getElementById("state-list"),
+    empty: document.getElementById("state-empty"),
+    groups,
+    noMatch: T.js.noMatch,
+  });
   bind();
 }
 

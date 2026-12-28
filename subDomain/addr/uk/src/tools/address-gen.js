@@ -4,12 +4,15 @@ import {
   makeRng, generateMany, toPlainText, toExportJSON,
 } from "./gen-core.js";
 import { renderCard } from "./card-view.js";
+import { mountCombo } from "./combobox.js";
+import { groupOf } from "./regions.js";
 
 const BASE = "/uk";
 
 const T = window.__I18N__ || {
   js: {
-    randomState: "Random (all states)", stateCount: "{name} ({n})",
+    randomState: "Random (all states)", stateMeta: "{n} postcodes",
+    noMatch: "No matching postcode area",
     copied: "Copied", genFail: "Generation failed: ", initFail: "Initialization failed: ",
   },
   card: { badge: "ZCTA file line {n}", badgeCounty: "County file line {n}", copy: "Copy" },
@@ -63,7 +66,7 @@ function chooseWeightedState() {
 
 function readOpts() {
   return {
-    state: els.state.value,
+    state: els.state.dataset.code || "random",
     gender: els.gender.value,
     count: parseInt(els.count.value, 10),
     withName: els.name.checked,
@@ -182,11 +185,27 @@ async function init() {
   states = areasJson;
   assets = { names, streets };
 
-  els.state.innerHTML =
-    '<option value="random">' + T.js.randomState + "</option>" +
-    states.map((s) =>
-      '<option value="' + s.c + '">' +
-      T.js.stateCount.replace("{name}", s.c).replace("{n}", s.n) + "</option>").join("");
+  /* 邮编区下拉：可搜索 + 按首字母分组（英国无州/省层，见 tools/regions.js） */
+  const items = states.map((s) => ({
+    value: s.c,
+    label: s.c,
+    meta: T.js.stateMeta.replace("{n}", s.n),
+  }));
+  const letters = [...new Set(items.map((it) => groupOf(it.value)))].sort();
+  const groups = [{ items: [{ value: "random", label: T.js.randomState }] }];
+  for (const letter of letters) {
+    const list = items.filter((it) => groupOf(it.value) === letter)
+      .sort((a, b) => a.value.localeCompare(b.value));
+    if (list.length) groups.push({ label: letter, items: list });
+  }
+  mountCombo({
+    input: els.state,
+    pop: document.getElementById("state-pop"),
+    list: document.getElementById("state-list"),
+    empty: document.getElementById("state-empty"),
+    groups,
+    noMatch: T.js.noMatch,
+  });
   bind();
 }
 
